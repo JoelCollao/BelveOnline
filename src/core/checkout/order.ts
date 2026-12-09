@@ -11,7 +11,7 @@ export type ShipKey = keyof typeof SHIP;
 export type PayKey = keyof typeof PAY;
 
 /** WhatsApp de BELVÉ: todas las boletas se envían aquí. */
-export const STORE_WA = '51980481462';
+export const STORE_WA = '51980701556';
 export const fmtWA = (d: string) => `+51 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}`;
 export const fmt2 = (n: number) => 'S/ ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
