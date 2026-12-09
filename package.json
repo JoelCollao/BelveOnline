@@ -6,6 +6,7 @@
   "scripts": {
     "content": "tsx scripts/content/run.ts",
     "content:seed": "tsx scripts/content/seed.ts",
+    "verificar": "tsx scripts/verificarPedido.ts",
     "predev": "npm run content",
     "dev": "vite",
     "prebuild": "npm run content",
@@ -20,9 +21,10 @@
     "build:e2e": "node -e \"process.env.CONTENT_DIR='e2e/fixture-content';require('child_process').execSync('npm run build',{stdio:'inherit'})\""
   },
   "dependencies": {
+    "jspdf": "^4.1.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "react-router-dom": "^6.28.0"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@fontsource-variable/archivo": "^5.1.0",
@@ -35,11 +37,11 @@
     "eslint-plugin-import": "^2.31.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "jsdom": "^25.0.1",
-    "sharp": "^0.33.5",
+    "sharp": "^0.35.6",
     "tsx": "^4.19.2",
     "typescript": "5.6.3",
     "typescript-eslint": "^8.18.0",
-    "vite": "5.4.11",
+    "vite": "^5.4.21",
     "vitest": "^2.1.8"
   }
 }

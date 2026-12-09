@@ -16,3 +16,23 @@
 .tot{display:flex;justify-content:space-between;align-items:baseline;font-size:18px;font-variant-numeric:tabular-nums}
 .empty{padding:48px 0;display:grid;gap:12px;justify-items:start}
 .empty :global(.cond){font-size:34px;line-height:1}
+
+/* checkout */
+.ck{display:grid;gap:14px;padding:6px 0 18px}
+.back{justify-self:start;text-decoration:underline;min-height:32px}
+.ckt{font-size:30px;line-height:1;margin:0}
+.fld{display:grid;gap:4px}
+.fld input{height:44px;border:1px solid var(--line);background:#fff;padding:0 12px;font:16px Archivo,"Helvetica Neue",Arial,sans-serif;border-radius:0;color:var(--ink)}
+.fld input:focus{border-color:var(--ink);outline:none}
+.err{color:var(--red);font-size:12px;min-height:1.2em}
+.fs{border:0;padding:0;margin:0;display:grid;gap:6px}
+.fs legend{padding:0;margin-bottom:4px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opts label{position:relative;display:block}
+.opts input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.opts span{display:grid;place-items:center;min-height:42px;padding:0 12px;border:1px solid var(--line);font-size:12px;transition:background .2s,color .2s}
+.opts label:hover span{border-color:var(--ink)}
+.opts input:checked+span{background:var(--ink);color:#fff;border-color:var(--ink)}
+.opts input:focus-visible+span{outline:2px solid var(--red);outline-offset:2px}
+.sumrow{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-variant-numeric:tabular-nums}
+.dfoot :global(.btn:disabled){opacity:.6;cursor:default}

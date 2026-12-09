@@ -1,9 +1,10 @@
+import { BRAND } from '../../app/brand';
 import { forwardRef, type CSSProperties, type ReactNode } from 'react';
 import s from './Options.module.css';
 import type { Variant } from '../../core/domain/types';
 export { s as optionStyles };
 
-export const DemoTag = () => <span className={`lab mute ${s.demo}`}>precio de ejemplo</span>;
+export const DemoTag = () => !BRAND.demo ? null : <span className={`lab mute ${s.demo}`}>precio de ejemplo</span>;
 
 export function Swatches({ variants, current, onPick, label, extra }: { variants: Variant[]; current: string; onPick(v: Variant): void; label?: string; extra?: ReactNode }) {
   return (

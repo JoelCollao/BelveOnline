@@ -5,7 +5,8 @@ export type BagAction =
   | { type: 'bag/add'; variantId: VariantId; size: string }
   | { type: 'bag/changeQty'; index: number; delta: number }
   | { type: 'bag/removeLine'; index: number }
-  | { type: 'bag/hydrate'; lines: BagLine[] };
+  | { type: 'bag/hydrate'; lines: BagLine[] }
+  | { type: 'bag/clear' };
 export const initialBag: BagState = { lines: [], bumpSeq: 0 };
 
 export function bagReducer(s: BagState, a: BagAction): BagState {
@@ -24,6 +25,7 @@ export function bagReducer(s: BagState, a: BagAction): BagState {
     }
     case 'bag/removeLine': return { ...s, lines: s.lines.filter((_, j) => j !== a.index) };
     case 'bag/hydrate': return { ...s, lines: a.lines };
+    case 'bag/clear': return { ...s, lines: [] };
     default: return s;
   }
 }
