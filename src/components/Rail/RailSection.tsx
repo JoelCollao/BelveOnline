@@ -45,7 +45,7 @@ export function RailSection() {
       <div className={s.rscroll} ref={rsRef} role="region" tabIndex={0} aria-label="Reel Closet: arrastra o usa las flechas para recorrerlo"
         onKeyDown={e => { if (e.target !== e.currentTarget) return; if (e.key === 'ArrowRight') { e.preventDefault(); scroll(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); scroll(-1); } }}>
         <div className={s.track}>
-          {catalog.variants.filter(v => v.video).map((v, i) => <RailItem key={v.id} v={v} p={catalog.products[v.productId]} i={i} gone={goneId === v.id} onOpen={open} />)}
+          {catalog.variants.filter((v, idx, all) => v.video && all.findIndex(o => o.video && o.productId === v.productId) === idx).map((v, i) => <RailItem key={v.id} v={v} p={catalog.products[v.productId]} i={i} gone={goneId === v.id} onOpen={open} />)}
         </div>
       </div>
       <div className={s.rtitle}>
