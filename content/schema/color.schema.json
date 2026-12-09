@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Color de un producto (un look del desfile)",
+  "type": "object",
+  "required": ["name", "hex", "order"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "description": "Nombre visible del color" },
+    "hex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Color de la muestra" },
+    "order": { "type": "number", "description": "Posición en el desfile y el perchero (de 10 en 10)" },
+    "published": { "type": "boolean", "default": true }
+  },
+  "additionalProperties": false
+}

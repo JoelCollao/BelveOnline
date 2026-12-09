@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schema/color.schema.json",
+  "name": "Bordado beige",
+  "hex": "#a08467",
+  "order": 30
+}

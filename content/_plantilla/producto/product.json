@@ -1,0 +1,20 @@
+{
+  "$schema": "../../schema/product.schema.json",
+  "name": "Nombre del producto",
+  "category": "Vestidos",
+  "tagline": "Detalle · detalle · detalle",
+  "description": "Descripción del producto.",
+  "price": 149,
+  "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "pieces": "Una pieza",
+  "features": [
+    "Característica 1",
+    "Característica 2"
+  ],
+  "published": true
+}

@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schema/color.schema.json",
+  "name": "Chocolate",
+  "hex": "#3a2620",
+  "order": 40
+}

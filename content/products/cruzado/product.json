@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schema/product.schema.json",
+  "name": "Vestido Halter Cruzado",
+  "category": "Vestidos",
+  "tagline": "Tiras cruzadas · entallado · volante al bajo",
+  "description": "Vestido entallado con costuras de corsetería, tiras cruzadas al cuello y volante en el bajo.",
+  "price": 139,
+  "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "pieces": "Una pieza",
+  "features": [
+    "Tiras cruzadas al cuello",
+    "Silueta entallada",
+    "Costuras de corsetería",
+    "Volante en el bajo"
+  ],
+  "published": true
+}

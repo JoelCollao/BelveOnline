@@ -1,0 +1,17 @@
+/* Belvé · tokens de diseño (SDD §3.1). Única fuente de color, medida y curva del CSS (I-1). */
+:root{
+  --bg:#e8e2e0;--bg2:#f1edeb;--ink:#17141a;
+  --mute:#665e60;      /* D-2 aprobada: 4.91:1 sobre --bg (antes #6f6769) */
+  --line:#cdc4c2;--red:#b0101c;--on-ink:#fff;
+  --stage-hi:#f7f4f2;--stage-mid:#ece7e5;--rod-a:#b3aaa8;--rod-b:#7e7674;
+  --header-fade:rgba(232,226,224,0);--scrim:rgba(23,20,26,.35);
+  --detail-bg:rgba(232,226,224,.5);--detail-bg-m:rgba(232,226,224,.92);
+  --shadow-rod:0 2px 3px rgba(0,0,0,.12);--shadow-title:0 3px 0 rgba(0,0,0,.08);--shadow-hint:0 6px 20px rgba(0,0,0,.18);
+  --photo-bg:#d9d3d1;--shadow-print:0 14px 24px -14px rgba(58,42,38,.55);--shadow-photo:0 26px 50px -26px rgba(58,42,38,.6);
+  --header-h:64px;--gutter:max(3vw,16px);--bw:140px;--bh:160px;--gh:clamp(170px,34vh,330px);
+  --ease-runway:cubic-bezier(.6,0,.2,1);--ease-spring:cubic-bezier(.25,1.35,.5,1);--ease-pop:cubic-bezier(.3,1.5,.5,1);
+  --ease-rehang:cubic-bezier(.3,1.4,.5,1);--ease-detail:cubic-bezier(.65,0,.2,1);--ease-card:cubic-bezier(.5,0,.2,1);
+  --ease-fly:cubic-bezier(.5,0,.3,1);--ease-panel:cubic-bezier(.3,0,.2,1);
+  color-scheme:light;
+}
+@media(max-width:860px){:root{--gh:150px;--bw:112px;--bh:128px}}

@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schema/color.schema.json",
+  "name": "Bordado rosa",
+  "hex": "#b97a86",
+  "order": 60
+}

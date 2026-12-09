@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schema/color.schema.json",
+  "name": "Azul hojas",
+  "hex": "#3d63b5",
+  "order": 80
+}

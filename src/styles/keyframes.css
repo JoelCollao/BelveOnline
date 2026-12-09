@@ -1,0 +1,12 @@
+/* Todos los @keyframes, globales (SDD §3.6). En .module.css se referencian con global(). */
+@keyframes bump{35%{transform:scale(1.5)}}
+@keyframes bob{50%{transform:translateY(-2.6px)}}
+@keyframes step{0%,55%,100%{transform:none}22%{transform:translateY(-6px) scaleY(.975)}}
+@keyframes arm{0%,100%{transform:rotate(2.6deg)}50%{transform:rotate(-2.2deg)}}
+@keyframes rehang{from{opacity:0;transform:translateY(-40px)}}
+@keyframes swing{18%{transform:rotate(3.4deg)}42%{transform:rotate(-2.3deg)}68%{transform:rotate(1.1deg)}100%{transform:none}}
+@keyframes hangIn{from{opacity:0;transform:translateY(-34px) rotate(-3deg)}to{opacity:1;transform:none}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes hop{30%{transform:translateY(7px) scaleY(.95)}65%{transform:translateY(-6px)}}
+@keyframes plus{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
+@keyframes pulse{50%{scale:1.08}}

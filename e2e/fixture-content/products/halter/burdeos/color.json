@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schema/color.schema.json",
+  "name": "Burdeos",
+  "hex": "#5b1a2b",
+  "order": 10
+}

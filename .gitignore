@@ -1,0 +1,9 @@
+node_modules
+dist
+old
+src/generated/
+public/media/
+.cache/
+test-results/
+playwright-report/
+*.tsbuildinfo

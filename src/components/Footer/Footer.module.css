@@ -1,0 +1,5 @@
+.footer{padding:44px var(--gutter) 36px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:28px}
+.footer :global(.logo){font-size:44px}
+:where(.footer) p{font-size:14px} /* especificidad baja como en el original: .lab y .xs ganan */
+@media(max-width:860px){.footer{grid-template-columns:1fr 1fr}}
+.fnote{margin-top:8px}

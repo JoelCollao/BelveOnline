@@ -1,0 +1,45 @@
+{
+  "name": "belve",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "content": "tsx scripts/content/run.ts",
+    "content:seed": "tsx scripts/content/seed.ts",
+    "predev": "npm run content",
+    "dev": "vite",
+    "prebuild": "npm run content",
+    "build": "tsc -b && vite build && tsx scripts/checkCss.ts && tsx scripts/prerender.ts",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "e2e": "npm run build:e2e && playwright test",
+    "og": "tsx scripts/ogImage.ts",
+    "e2e:baseline": "node -e \"process.env.BASELINE=1;require('child_process').execSync('npx playwright test e2e/visual.spec.ts --update-snapshots',{stdio:'inherit'})\"",
+    "build:e2e": "node -e \"process.env.CONTENT_DIR='e2e/fixture-content';require('child_process').execSync('npm run build',{stdio:'inherit'})\""
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router-dom": "^6.28.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^5.1.0",
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.1",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4",
+    "eslint": "^9.16.0",
+    "eslint-plugin-import": "^2.31.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "jsdom": "^25.0.1",
+    "sharp": "^0.33.5",
+    "tsx": "^4.19.2",
+    "typescript": "5.6.3",
+    "typescript-eslint": "^8.18.0",
+    "vite": "5.4.11",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema/product.schema.json",
+  "name": "Vestido Halter Escalonado",
+  "category": "Vestidos",
+  "tagline": "Cuello halter · tres niveles · lazo a la cintura",
+  "description": "Vestido largo de cuello halter, cintura con elástico y lazo para anudar, y falda de tres niveles con vuelo.",
+  "price": 149,
+  "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "pieces": "Una pieza",
+  "features": [
+    "Cuello halter",
+    "Falda de tres niveles con vuelo",
+    "Cintura con elástico",
+    "Lazo para anudar a la cintura",
+    "Largo midi"
+  ],
+  "published": true
+}

@@ -1,0 +1,8 @@
+.menu{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;flex-direction:column;padding:16px var(--gutter) 32px;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+.open{opacity:1;visibility:visible;transition:opacity .4s}
+.menu > :global(.x){align-self:flex-end}
+.nav{margin:auto 0}
+.mlinks{display:grid;gap:4px;justify-items:start}
+.mlinks a,.mlinks button{font-size:clamp(56px,10vw,120px);line-height:.95;font-stretch:62%;font-weight:700;letter-spacing:-.02em;transition:color .2s}
+.mlinks a:hover,.mlinks button:hover{color:var(--red)}
+.minfo{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--mute)}

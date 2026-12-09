@@ -1,0 +1,30 @@
+# SDD §13: lint → content → tests → build → regresión visual + E2E → deploy (Netlify o Cloudflare Pages)
+name: ci
+on: { pull_request: {}, push: { branches: [main] } }
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    env: { PW_CHANNEL: chromium }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run content
+      - run: npm test
+      - run: npm run build
+        env: { SITE_URL: '${{ vars.SITE_URL }}' }
+      - run: npx playwright install --with-deps chromium
+      # la línea base se captura en la misma máquina desde reference/BelveOnLine.renamed.html (F0),
+      # así el render de fuentes del SO no introduce diferencias
+      - run: npm run e2e:baseline   # usa el build de e2e (catálogo fijo)
+      - run: npm run e2e
+      - run: npm run build          # build real con content/ para publicar
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: test-results }
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist }
+  # Despliegue: conectar el repo en Netlify (build: npm run build, publish: dist)
+  # o en Cloudflare Pages (mismo comando y carpeta). _headers y _redirects valen para ambos.

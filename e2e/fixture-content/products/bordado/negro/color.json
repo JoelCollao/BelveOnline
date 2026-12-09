@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schema/color.schema.json",
+  "name": "Bordado negro",
+  "hex": "#3a3a44",
+  "order": 90
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "../../schema/product.schema.json",
+  "name": "Conjunto Bordado",
+  "category": "Conjuntos",
+  "tagline": "Blusa off-shoulder · pantalón ancho",
+  "description": "Blusa de hombro caído y pantalón ancho con cintura elástica y bolsillos, con bordado floral en contraste.",
+  "price": 179,
+  "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "pieces": "Dos piezas",
+  "features": [
+    "Dos piezas: blusa y pantalón",
+    "Blusa de hombro caído (off-shoulder)",
+    "Pantalón ancho de tiro alto",
+    "Cintura elástica",
+    "Bolsillos laterales",
+    "Bordado floral en contraste"
+  ],
+  "published": true
+}

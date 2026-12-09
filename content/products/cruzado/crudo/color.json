@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schema/color.schema.json",
+  "name": "Crudo",
+  "hex": "#efe8df",
+  "order": 50
+}

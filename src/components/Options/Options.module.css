@@ -1,0 +1,12 @@
+/* Muestras de color y botones de talla (panel y detalle) */
+.demo{font-size:9px;letter-spacing:.14em}
+.swatches{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.sw{width:26px;height:26px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.16);outline:1px solid transparent;outline-offset:3px;transition:outline-color .2s}
+.sw:hover{outline-color:var(--line)}
+.on.sw{outline-color:var(--ink)}
+.swl{margin-left:4px}
+.sizes{display:flex;gap:6px;flex-wrap:wrap}
+.sizes button{min-width:46px;height:42px;padding:0 8px;border:1px solid var(--line);font-size:12px;transition:background .2s,color .2s}
+.sizes button:hover{border-color:var(--ink)}
+.sizes button.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.shake:global{animation:shake .45s}
