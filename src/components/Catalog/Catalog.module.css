@@ -27,5 +27,7 @@
 .color{display:flex;align-items:center;gap:7px;line-height:1.5}
 .color i{width:10px;height:10px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .price{font-size:15px;margin-top:2px}
+@media(max-width:600px){.price{--tag-w:100%;--tag-ls:.03em}}   /* dos columnas: etiquetas más angostas */
+@media(max-width:360px){.price{--tag-ls:0;--tag-p:4px}}
 .soon{margin:0;padding:clamp(26px,5vh,48px) 0;font-size:15px;border:1px dashed var(--line);text-align:center}
 @media(prefers-reduced-motion:reduce){.ph img{transition:none}}

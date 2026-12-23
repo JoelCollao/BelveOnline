@@ -28,14 +28,15 @@ export const Sizes = forwardRef<HTMLDivElement, { sizes: string[]; value: string
     );
   });
 
-/** Precio anterior tachado + precio actual destacado (+ % de descuento) */
+/** Con descuento: aviso, precio antiguo tachado y precio actual, uno por línea. Sin descuento: solo el precio */
 export function PriceTag({ p, className }: { p: Product; className?: string }) {
-  const prev = previousPrice(p), pct = discountPct(p);
+  const prev = previousPrice(p), cls = className ? ' ' + className : '';
+  if (!prev) return <span className={s.price + cls}><span className={s.now}>{formatMoney(p.price)}</span></span>;
   return (
-    <span className={s.price + (className ? ' ' + className : '')}>
-      {prev && <s className={s.was}><span className="vh">Antes </span>{formatMoney(prev)}</s>}
-      <span className={s.now}>{prev && <span className="vh">Ahora </span>}{formatMoney(p.price)}</span>
-      {pct > 0 && <span className={s.off}>-{pct}%</span>}
+    <span className={`${s.price} ${s.sale}${cls}`}>
+      <span className={s.off}>¡Descuento del {discountPct(p)}%!</span>
+      <span className={s.row}><span className={s.k}>Precio antiguo:</span> <s className={s.was}>{formatMoney(prev)}</s></span>
+      <span className={s.row}><span className={s.k}>Precio actual:</span> <span className={s.now}>{formatMoney(p.price)}</span></span>
     </span>
   );
 }
