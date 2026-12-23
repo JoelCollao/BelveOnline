@@ -45,6 +45,10 @@ describe('sanitizeBag', () => {
     expect(sanitizeBag([{ id: 'nope', s: 'M', q: 1 }, { id: 'bordado-beige', s: 'XL', q: 1 }, { id: 'halter-burdeos', s: 'M', q: '3' }, { id: 'halter-burdeos', s: 'M', q: 2.5 }, null], cat)).toEqual([]);
     expect(sanitizeBag([{ id: 'halter-burdeos', s: 'M', q: 1 }, { id: 'halter-burdeos', s: 'M', q: 2 }], cat)).toEqual([{ variantId: 'halter-burdeos', size: 'M', qty: 3 }]);
   });
+  it('talla única: convierte y fusiona las tallas antiguas guardadas', () => {
+    const one = { ...cat, products: { ...cat.products, halter: { ...cat.products.halter, sizes: ['Estándar'], defaultSize: 'Estándar' } } };
+    expect(sanitizeBag([{ id: 'halter-burdeos', s: 'M', q: 1 }, { id: 'halter-burdeos', s: 'XL', q: 2 }], one)).toEqual([{ variantId: 'halter-burdeos', size: 'Estándar', qty: 3 }]);
+  });
 });
 
 describe('uiReducer', () => {

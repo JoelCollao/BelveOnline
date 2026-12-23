@@ -9,10 +9,12 @@ export function sanitizeBag(raw: unknown, c: Catalog): BagLine[] {
   for (const x of raw as Partial<StoredLine>[]) {
     if (!x || typeof x !== 'object' || typeof x.id !== 'string' || typeof x.s !== 'string') continue;
     const v = c.variants.find(y => y.id === x.id);
-    if (!v || !c.products[v.productId].sizes.includes(x.s) || !Number.isInteger(x.q) || (x.q as number) < 1) continue;
-    const prev = out.find(y => y.variantId === x.id && y.size === x.s);
+    if (!v) continue;
+    const sizes = c.products[v.productId].sizes, size = sizes.length === 1 ? sizes[0] : x.s;   // talla única: conserva bolsas guardadas con tallas antiguas
+    if (!sizes.includes(size) || !Number.isInteger(x.q) || (x.q as number) < 1) continue;
+    const prev = out.find(y => y.variantId === x.id && y.size === size);
     if (prev) prev.qty = Math.min(MAX_QTY, prev.qty + (x.q as number));
-    else out.push({ variantId: x.id, size: x.s, qty: Math.min(MAX_QTY, x.q as number) });
+    else out.push({ variantId: x.id, size, qty: Math.min(MAX_QTY, x.q as number) });
   }
   return out;
 }

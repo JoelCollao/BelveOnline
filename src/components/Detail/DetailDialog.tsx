@@ -29,14 +29,15 @@ export function DetailDialog() {
   const refs = { det: useRef<HTMLDivElement>(null), dcw: useRef<HTMLDivElement>(null), bg: useRef<HTMLDivElement>(null), panel: useRef<HTMLDivElement>(null), hb: useRef<HTMLButtonElement>(null), sizes: useRef<HTMLDivElement>(null), vid: useRef<HTMLVideoElement>(null), dph: useRef<HTMLDivElement>(null) };
   const [k, setK] = useState(0);
   const [video, setVideo] = useState(false);
-  const [size, setSize] = useState<string | null>(null);
+  const [picked, setSize] = useState<string | null>(null);
+  const size = picked ?? (p?.sizes.length === 1 ? p.sizes[0] : null);   // talla única: ya elegida
   const [szmsg, setSzmsg] = useState('');
   const [btn, setBtn] = useState(BTN0);
   const [cardCls, setCardCls] = useState('');
 
   /* al cambiar de color dentro del detalle: primera foto, sin video; la talla se conserva si existe */
   useEffect(() => { setK(0); setVideo(false); setSzmsg(''); }, [detail?.id]);
-  useEffect(() => { if (p && size && !p.sizes.includes(size)) setSize(null); }, [p, size]);
+  useEffect(() => { if (p && picked && !p.sizes.includes(picked)) setSize(null); }, [p, picked]);
 
   /* video: reproducir/pausar (con reduced motion: controles, sin autoplay) */
   useEffect(() => {
