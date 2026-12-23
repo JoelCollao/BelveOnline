@@ -220,6 +220,7 @@ test('16 · el aviso de privacidad se abre desde el pie y muestra el correo de c
   await page.getByRole('contentinfo').getByRole('link', { name: 'Aviso de privacidad' }).click();
   await expect(page).toHaveURL(/\/privacidad$/);
   await expect(page.getByRole('heading', { name: 'Aviso de privacidad' })).toBeVisible();
+  await expect(page.getByText('Belén Santos, RUC 10708659067')).toBeVisible();
   await expect(page.getByRole('link', { name: 'santosanccobelen@gmail.com' }).first()).toHaveAttribute('href', 'mailto:santosanccobelen@gmail.com');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('privacidad.png'), fullPage: true });

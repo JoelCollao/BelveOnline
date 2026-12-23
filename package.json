@@ -20,7 +20,7 @@
     "e2e": "npm run build:e2e && playwright test",
     "og": "tsx scripts/ogImage.ts",
     "e2e:baseline": "node -e \"process.env.BASELINE=1;require('child_process').execSync('npx playwright test e2e/visual.spec.ts --update-snapshots',{stdio:'inherit'})\"",
-    "build:e2e": "node -e \"process.env.CONTENT_DIR='e2e/fixture-content';require('child_process').execSync('npm run build',{stdio:'inherit'})\""
+    "build:e2e": "node -e \"process.env.CONTENT_DIR='e2e/fixture-content';process.env.OUT_DIR='dist-e2e';require('child_process').execSync('npm run build',{stdio:'inherit'})\" && npm run content"
   },
   "dependencies": {
     "fflate": "^0.8.4",

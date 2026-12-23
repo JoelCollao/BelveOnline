@@ -6,7 +6,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 const zone = (target, from, message) => ({ target, from, message });
 
 export default tseslint.config(
-  { ignores: ['dist', '.wrangler', 'old', 'node_modules', 'src/generated', 'reference', 'test-results', 'playwright-report'] },
+  { ignores: ['dist', 'dist-e2e', '.wrangler', 'old', 'node_modules', 'src/generated', 'reference', 'test-results', 'playwright-report'] },
   ...tseslint.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],

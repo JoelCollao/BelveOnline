@@ -7,7 +7,7 @@ import { formatMoney } from '../src/core/domain/money';
 import type { Catalog } from '../src/core/domain/types';
 
 const SITE = (process.env.SITE_URL || '').replace(/\/$/, '');
-const dist = path.join(ROOT, 'dist'), base = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+const dist = path.join(ROOT, process.env.OUT_DIR || 'dist'), base = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/generated/catalog.json'), 'utf8')) as Catalog;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const urls = ['/'];

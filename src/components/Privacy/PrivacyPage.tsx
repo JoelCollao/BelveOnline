@@ -14,7 +14,7 @@ export function PrivacyPage() {
       <p className="mute">Versión {PRIVACY_VERSION}</p>
 
       <h2>Quién es responsable de tus datos</h2>
-      <p>{BRAND.logo}, {BRAND.city}{BRAND.ruc && `, RUC ${BRAND.ruc}`}. Para cualquier consulta sobre tus datos escribe a {mail}.</p>
+      <p>{BRAND.owner}, RUC {BRAND.ruc}, titular de la tienda {BRAND.logo} ({BRAND.city}). Para cualquier consulta sobre tus datos escribe a {mail}.</p>
 
       <h2>Qué datos pedimos y para qué</h2>
       <p>Al hacer un pedido te pedimos nombre y apellidos, DNI, número de celular, lugar de entrega (dirección o agencia Shalom) y, si quieres, indicaciones para la entrega. También guardamos las prendas que compras, tus pagos y el estado de tu envío.</p>
