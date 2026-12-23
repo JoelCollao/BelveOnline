@@ -6,7 +6,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 const zone = (target, from, message) => ({ target, from, message });
 
 export default tseslint.config(
-  { ignores: ['dist', 'old', 'node_modules', 'src/generated', 'reference', 'test-results', 'playwright-report'] },
+  { ignores: ['dist', '.wrangler', 'old', 'node_modules', 'src/generated', 'reference', 'test-results', 'playwright-report'] },
   ...tseslint.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
@@ -22,6 +22,7 @@ export default tseslint.config(
         zone('./src/adapters/catalog', ['./src/components', './node_modules/react'], ''),
         zone('./src/adapters/react', ['./src/components'], ''),
         zone('./src/components', ['./src/adapters/storage', './src/adapters/catalog'], 'se inyectan en bootstrap (A-5)'),
+        zone('./worker', ['./src/components', './src/behaviors', './src/adapters', './src/app'], 'el Worker solo usa core/'),
         zone('./scripts', ['./src/components', './src/behaviors', './src/adapters/react'], ''),
       ] }],
     },

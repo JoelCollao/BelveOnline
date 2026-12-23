@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import s from './BagDrawer.module.css';
 import { formatMoney, times } from '../../core/domain/money';
 import { bagCount, bagSubtotal } from '../../core/bag/selectors';
-import { useCatalog } from '../../adapters/react/StoreProvider';
+import { useStoreCtx } from '../../adapters/react/StoreProvider';
 import { useAppState } from '../../adapters/react/useAppState';
 import { useDispatch } from '../../adapters/react/useDispatch';
 import { createFocusTrap } from '../../behaviors/focusTrap';
@@ -11,6 +11,7 @@ import {
   DELIVERY, EMPTY_FORM, FORM_FIELDS, LINE_MAX, NOTES_MAX, PAY, SHIP, STORE_WA, deliveryRows, fmtPhone, fmtWA, makeOrder, orderDetails, randomCode, shipOf, typeDni, typePhone, validateForm,
   type CheckoutForm, type DeliveryKey, type FormField, type Order, type PayKey,
 } from '../../core/checkout/order';
+import { orderRequest } from '../../core/checkout/orderRequest';
 import { soles } from '../../core/domain/money';
 import { DEPARTMENTS, districtsOf, provincesOf } from '../../core/domain/ubigeo';
 import { Receipt } from '../Checkout/Receipt';
@@ -21,11 +22,11 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const lineKey = (id: string, size: string) => `${id}|${size}`;
 
 export function BagDrawer() {
-  const catalog = useCatalog(), dispatch = useDispatch();
+  const { catalog, registerOrder } = useStoreCtx(), dispatch = useDispatch();
   const open = useAppState(st => st.ui.drawerOpen), lines = useAppState(st => st.bag.lines);
   const [step, setStep] = useState<'bag' | 'checkout' | 'review'>('bag');
   const [ck, setCk] = useState<CheckoutForm>(EMPTY_FORM);
-  const [errs, setErrs] = useState<Partial<Record<FormField, string>>>({}), [busy, setBusy] = useState(false), [order, setOrder] = useState<Order | null>(null);
+  const [errs, setErrs] = useState<Partial<Record<FormField, string>>>({}), [busy, setBusy] = useState(false), [order, setOrder] = useState<Order | null>(null), [saved, setSaved] = useState(true);
   const stepRef = useRef<HTMLParagraphElement>(null), listRef = useRef<HTMLDivElement>(null), payRef = useRef<HTMLButtonElement>(null);
   const closeReceipt = useCallback(() => setOrder(null), []);
   const ref = useRef<HTMLElement>(null), xRef = useRef<HTMLButtonElement>(null), titleRef = useRef<HTMLHeadingElement>(null);
@@ -80,8 +81,11 @@ export function BagDrawer() {
   }
   async function confirm() {
     if (busy) return;
-    setBusy(true); await wait(reducedMotion() ? 0 : 400);
+    setBusy(true);
     const o = makeOrder(lines, catalog, { ...ck, code: newCode(), date: new Date() });
+    /* si no se pudo registrar, el pedido sigue por WhatsApp y la nota lo avisa */
+    const [ok] = await Promise.all([registerOrder(orderRequest(o, ck, lines)), wait(reducedMotion() ? 0 : 400)]);
+    setSaved(ok);
     dispatch({ type: 'bag/clear' }); setCk(EMPTY_FORM); setBusy(false); setStep('bag');
     close(); setOrder(o);
   }
@@ -211,7 +215,7 @@ export function BagDrawer() {
           </div>
         )}
       </aside>
-      <Receipt order={order} onClose={closeReceipt} />
+      <Receipt order={order} saved={saved} onClose={closeReceipt} />
     </>
   );
 }

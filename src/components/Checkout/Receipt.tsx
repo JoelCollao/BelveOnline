@@ -5,7 +5,7 @@ import { createFocusTrap } from '../../behaviors/focusTrap';
 import { buildPdf } from './receiptPdf';
 
 /** Nota de pedido + envío del PDF por WhatsApp (compartir nativo o, si no se puede, 2 pasos). */
-export function Receipt({ order: o, onClose }: { order: Order | null; onClose(): void }) {
+export function Receipt({ order: o, saved, onClose }: { order: Order | null; saved: boolean; onClose(): void }) {
   const ref = useRef<HTMLDivElement>(null), titleRef = useRef<HTMLParagraphElement>(null), pdfBtn = useRef<HTMLButtonElement>(null);
   const [pdf, setPdf] = useState<Blob | null>(null), [pdfFail, setPdfFail] = useState(false);
   const [fallback, setFallback] = useState(false), [msg, setMsg] = useState('');
@@ -86,7 +86,9 @@ export function Receipt({ order: o, onClose }: { order: Order | null; onClose():
           </article>
           <div className={s.ract}>
             <p className={`cond ${s.rt}`} id="rtitle" tabIndex={-1} ref={titleRef}>¡Gracias por comprar en BELVE! ♡</p>
-            <p className="sm">Hemos recibido tus datos correctamente. Estamos preparando tu pedido con mucho cariño. ¡Gracias por confiar en nosotros!</p>
+            {saved
+              ? <p className="sm">Hemos recibido tus datos correctamente. Estamos preparando tu pedido con mucho cariño. ¡Gracias por confiar en nosotros!</p>
+              : <p className="sm" role="alert"><b>Tu pedido aún no nos ha llegado:</b> hubo un problema de conexión. Envíanos la nota por WhatsApp y lo registraremos nosotros.</p>}
             <p className="sm"><b>Último paso:</b> envía la nota del pedido {o.no} a BELVÉ por WhatsApp ({fmtWA(o.wa)}) para coordinar el pago y la entrega.</p>
             <button className="btn red wide" disabled={!pdf && !pdfFail} onClick={send}>{pdf ? 'Enviar por WhatsApp' : pdfFail ? 'Abrir WhatsApp sin PDF' : 'Preparando PDF…'}</button>
             {fallback && (

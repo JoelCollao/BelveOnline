@@ -9,10 +9,10 @@ import { bootstrap } from './app/bootstrap';
 import { StoreProvider } from './adapters/react/StoreProvider';
 
 /* await bootstrap() antes de montar: sin estado de carga ni CLS (SDD §4.6) */
-const { store, catalog } = await bootstrap();
+const { store, catalog, registerOrder } = await bootstrap();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <StoreProvider store={store} catalog={catalog}>
+    <StoreProvider store={store} catalog={catalog} registerOrder={registerOrder}>
       <BrowserRouter><App /></BrowserRouter>
     </StoreProvider>
   </StrictMode>,

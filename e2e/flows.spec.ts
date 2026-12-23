@@ -128,6 +128,8 @@ test('10 · Reel Closet: una prenda por producto con video; al abrir, foto y lue
 });
 
 test('11 · formulario del pedido: valida, permite revisar y editar, confirma y genera el PDF', async ({ page }, info) => {
+  const sent: any[] = [];
+  await page.route('**/api/pedidos', r => { sent.push(r.request().postDataJSON()); return r.fulfill({ status: 201, json: { ok: true } }); });
   await page.goto('/');
   await addPanel(page).click();
   await expect(page.locator('#bagbtn')).toHaveAccessibleName('Abrir bolsa, 1 prenda', { timeout: 4000 });
@@ -169,6 +171,9 @@ test('11 · formulario del pedido: valida, permite revisar y editar, confirma y 
   await d.getByRole('button', { name: 'CONFIRMAR DATOS DE MI PEDIDO' }).click();
   const r = page.getByRole('dialog', { name: '¡Gracias por comprar en BELVE! ♡' });
   await expect(r).toContainText('Hemos recibido tus datos correctamente.');
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ total: 167, form: { dni: '01234567', dist: 'Wanchaq', agency: 'Shalom Wanchaq' }, lines: [{ q: 1 }] });
+  await expect(r.getByRole('article')).toContainText(sent[0].no);
   await expect(r.getByRole('article')).toContainText('01234567');
   await expect(r.getByRole('article')).toContainText('Shalom Wanchaq');
   await expect(r.getByRole('article')).toContainText('Lo recoge mi hermana');
@@ -178,4 +183,29 @@ test('11 · formulario del pedido: valida, permite revisar y editar, confirma y 
   expect(dl.suggestedFilename()).toMatch(/^Pedido-BLV-.*\.pdf$/);
   await dl.saveAs(info.outputPath('nota.pdf'));
   await page.screenshot({ path: info.outputPath('gracias.png') });
+});
+
+test('12 · si el pedido no se puede registrar, la nota lo avisa y WhatsApp sigue disponible', async ({ page }) => {
+  let tries = 0;
+  await page.route('**/api/pedidos', r => { tries++; return r.abort(); });
+  await page.goto('/');
+  await addPanel(page).click();
+  await expect(page.locator('#bagbtn')).toHaveAccessibleName('Abrir bolsa, 1 prenda', { timeout: 4000 });
+  await page.locator('#bagbtn').click();
+  const d = page.locator('#drawer');
+  await d.getByRole('button', { name: 'Ir a pagar' }).click();
+  await d.getByLabel('Nombre y apellidos').fill('Ana Paz');
+  await d.getByLabel('DNI').fill('01234567');
+  await d.getByLabel('Número de celular').fill('987654321');
+  await d.getByLabel('Departamento').selectOption('Lima');
+  await d.getByLabel('Provincia').selectOption('Lima');
+  await d.getByLabel('Distrito').selectOption('Miraflores');
+  await d.getByLabel('Dirección de envío').fill('Av. Larco 100');
+  await d.getByRole('button', { name: 'Revisar mis datos' }).click();
+  await d.getByRole('button', { name: 'CONFIRMAR DATOS DE MI PEDIDO' }).click();
+  const r = page.getByRole('dialog', { name: '¡Gracias por comprar en BELVE! ♡' });
+  await expect(r.getByRole('alert')).toContainText('Tu pedido aún no nos ha llegado');
+  await expect(r).not.toContainText('Hemos recibido tus datos correctamente.');
+  expect(tries).toBe(2);
+  await expect(r.getByRole('button', { name: 'Enviar por WhatsApp' })).toBeEnabled({ timeout: 15000 });
 });

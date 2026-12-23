@@ -12,5 +12,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src", "scripts", "e2e", "vite.config.ts", "playwright.config.ts"]
+  "include": ["src", "worker", "scripts", "e2e", "vite.config.ts", "playwright.config.ts"]
 }
