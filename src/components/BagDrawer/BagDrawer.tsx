@@ -8,10 +8,11 @@ import { useDispatch } from '../../adapters/react/useDispatch';
 import { createFocusTrap } from '../../behaviors/focusTrap';
 import { reducedMotion } from '../../behaviors/media';
 import {
-  DELIVERY, EMPTY_FORM, FORM_FIELDS, LINE_MAX, NOTES_MAX, PAY, SHIP, STORE_WA, deliveryRows, fmtPhone, fmtWA, makeOrder, orderDetails, randomCode, typeDni, typePhone, validateForm,
-  type CheckoutForm, type DeliveryKey, type FormField, type Order, type PayKey, type ShipKey,
+  DELIVERY, EMPTY_FORM, FORM_FIELDS, LINE_MAX, NOTES_MAX, PAY, SHIP, STORE_WA, deliveryRows, fmtPhone, fmtWA, makeOrder, orderDetails, randomCode, shipOf, typeDni, typePhone, validateForm,
+  type CheckoutForm, type DeliveryKey, type FormField, type Order, type PayKey,
 } from '../../core/checkout/order';
 import { soles } from '../../core/domain/money';
+import { DEPARTMENTS, districtsOf, provincesOf } from '../../core/domain/ubigeo';
 import { Receipt } from '../Checkout/Receipt';
 
 const newCode = () => randomCode(crypto.getRandomValues(new Uint8Array(6)));
@@ -64,7 +65,7 @@ export function BagDrawer() {
     dispatch({ type: 'bag/removeLine', index: i });
   };
 
-  const sub = bagSubtotal(lines, catalog), shipCost = SHIP[ck.ship].price;
+  const sub = bagSubtotal(lines, catalog), shipKey = shipOf(ck), shipCost = shipKey ? SHIP[shipKey].price : 0;
   const total = { ...sub, amount: sub.amount + shipCost * 100 };
 
   const set = (patch: Partial<CheckoutForm>) => { setCk(c => ({ ...c, ...patch })); setErrs(e => ({ ...e, ...Object.fromEntries(Object.keys(patch).map(k => [k, undefined])) })); };
@@ -92,6 +93,19 @@ export function BagDrawer() {
       <span className={s.err} id={'e-' + k} aria-live="polite">{errs[k]}</span>
     </div>
   );
+  const pick = (k: 'dep' | 'prov' | 'dist', label: string, list: string[], onPick: (v: string) => void) => (
+    <div className={s.fld}>
+      <label className="lab" htmlFor={'ck' + k}>{label}</label>
+      <select id={'ck' + k} required value={ck[k]} disabled={!list.length} aria-describedby={'e-' + k} aria-invalid={!!errs[k]} onChange={e => onPick(e.target.value)}>
+        <option value="" disabled>Seleccionar {label.toLowerCase()}</option>
+        {list.map(x => <option key={x}>{x}</option>)}
+      </select>
+      <span className={s.err} id={'e-' + k} aria-live="polite">{errs[k]}</span>
+    </div>
+  );
+  /* al cambiar un nivel se vacían los de abajo; si solo hay una opción (Callao), se elige sola */
+  const only = (list: string[]) => list.length === 1 ? list[0] : '';
+  const pickProv = (dep: string, prov: string) => set({ dep, prov, dist: only(districtsOf(dep, prov)) });
   const det = orderDetails(ck);
   const rows = (list: [string, string][]) => <dl className={s.rv}>{list.map(([k, v]) => <div key={k}><dt className="mute">{k}</dt><dd>{v}</dd></div>)}</dl>;
 
@@ -115,21 +129,16 @@ export function BagDrawer() {
                 {field('phone', 'Número de celular', { type: 'tel', inputMode: 'numeric', autoComplete: 'tel-national', maxLength: undefined, placeholder: '9 dígitos' }, typePhone)}
               </div>
               <h3 className={s.sec}>Datos de envío</h3>
-              <fieldset className={s.fs}><legend className="lab">Zona de envío</legend>
-                <div className={s.opts}>{(Object.keys(SHIP) as ShipKey[]).map(k => (
-                  <label key={k}><input type="radio" name="ship" value={k} checked={ck.ship === k} onChange={() => set({ ship: k })} />
-                    <span>{SHIP[k].label} · {SHIP[k].price ? formatMoney(soles(SHIP[k].price)) : 'Gratis'}</span></label>))}</div>
+              <fieldset className={s.fs}><legend className="lab">Tipo de entrega</legend>
+                <div className={s.opts}>{(Object.keys(DELIVERY) as DeliveryKey[]).map(k => (
+                  <label key={k}><input type="radio" name="delivery" value={k} checked={ck.delivery === k} onChange={() => set({ delivery: k })} /><span>{DELIVERY[k]}</span></label>))}</div>
               </fieldset>
-              {ck.ship !== 'recojo' && (<>
-                <fieldset className={s.fs}><legend className="lab">Tipo de entrega</legend>
-                  <div className={s.opts}>{(Object.keys(DELIVERY) as DeliveryKey[]).map(k => (
-                    <label key={k}><input type="radio" name="delivery" value={k} checked={ck.delivery === k} onChange={() => set({ delivery: k })} /><span>{DELIVERY[k]}</span></label>))}</div>
-                </fieldset>
-                {field('city', 'Distrito o ciudad', { autoComplete: 'address-level2', placeholder: 'Dónde se realizará la entrega' })}
-                {ck.delivery === 'domicilio'
-                  ? field('address', 'Dirección de envío', { autoComplete: 'street-address', placeholder: 'Calle, número, urbanización' })
-                  : field('agency', 'Agencia Shalom más cercana', { autoComplete: 'off', placeholder: 'Nombre o ubicación de la agencia' })}
-              </>)}
+              {pick('dep', 'Departamento', DEPARTMENTS, v => pickProv(v, only(provincesOf(v))))}
+              {pick('prov', 'Provincia', provincesOf(ck.dep), v => pickProv(ck.dep, v))}
+              {pick('dist', 'Distrito', districtsOf(ck.dep, ck.prov), v => set({ dist: v }))}
+              {ck.delivery === 'domicilio'
+                ? field('address', 'Dirección de envío', { autoComplete: 'street-address', placeholder: 'Calle, número, urbanización' })
+                : field('agency', 'Agencia Shalom más cercana', { autoComplete: 'off', placeholder: 'Nombre o ubicación de la agencia' })}
               <h3 className={s.sec}><label htmlFor="cknotes">Indicaciones u observaciones adicionales</label></h3>
               <div className={s.fld}>
                 <textarea id="cknotes" rows={5} maxLength={NOTES_MAX} value={ck.notes} aria-describedby="h-notes" onChange={e => set({ notes: e.target.value })}
@@ -149,7 +158,7 @@ export function BagDrawer() {
               <h3 className={s.sec}>Datos personales</h3>
               {rows([['Nombre y apellidos', det.name], ['DNI', det.dni], ['Celular', fmtPhone(det.phone)]])}
               <h3 className={s.sec}>Datos de envío</h3>
-              {rows([['Zona de envío', SHIP[ck.ship].label], ...deliveryRows(det)])}
+              {rows(deliveryRows(det))}
               <h3 className={s.sec}>Indicaciones u observaciones adicionales</h3>
               <p className={s.nt}>{det.notes || 'Sin indicaciones.'}</p>
               <h3 className={s.sec}>Tu pedido</h3>
@@ -186,15 +195,15 @@ export function BagDrawer() {
         {lines.length > 0 && step === 'bag' && (
           <div className={s.dfoot}>
             <div className={s.tot}><span className="lab">Subtotal</span><span>{formatMoney(sub)}</span></div>
-            <p className="mute sm">El envío se elige en el siguiente paso.</p>
+            <p className="mute sm">El envío se calcula en el siguiente paso.</p>
             <button className="btn k wide" ref={payRef} onClick={() => goTo('checkout')}>Ir a pagar</button>
           </div>
         )}
         {lines.length > 0 && step !== 'bag' && (
           <div className={s.dfoot}>
             <div className={s.sumrow}><span>Subtotal</span><span>{formatMoney(sub)}</span></div>
-            <div className={s.sumrow}><span>Envío</span><span>{shipCost ? formatMoney(soles(shipCost)) : 'Gratis'}</span></div>
-            <div className={s.tot}><span className="lab">Total</span><span>{formatMoney(total)}</span></div>
+            <div className={s.sumrow}><span>Envío</span><span>{shipKey ? formatMoney(soles(shipCost)) : 'Según tu provincia'}</span></div>
+            <div className={s.tot}><span className="lab">Total</span><span>{shipKey ? formatMoney(total) : '—'}</span></div>
             {step === 'checkout'
               ? <button key="review" className="btn k wide" type="submit" form="ck">Revisar mis datos</button>
               : <button key="confirm" className="btn k wide" type="button" disabled={busy} onClick={confirm}>{busy ? 'Registrando pedido…' : 'CONFIRMAR DATOS DE MI PEDIDO'}</button>}

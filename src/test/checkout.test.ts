@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_FORM, checkCode, cleanName, deliveryRows, makeOrder, orderDetails, randomCode, typeDni, typePhone, validName, validateForm, waText, type CheckoutForm } from '../core/checkout/order';
+import { EMPTY_FORM, PAY, shipOf, checkCode, cleanName, deliveryRows, makeOrder, orderDetails, randomCode, typeDni, typePhone, validName, validateForm, waText, type CheckoutForm } from '../core/checkout/order';
+import { DEPARTMENTS, districtsOf, provincesOf } from '../core/domain/ubigeo';
 import type { Catalog } from '../core/domain/types';
 
 const cat = {
@@ -7,7 +8,7 @@ const cat = {
   variants: [{ id: 'halter-burdeos', productId: 'halter', colorName: 'Burdeos', hex: '#700', order: 1, photos: [{ small: '/a.webp' }], looks: [] }],
 } as unknown as Catalog;
 
-const form: CheckoutForm = { ...EMPTY_FORM, name: 'Ana Paz', dni: '01234567', phone: '987654321', city: 'Surco', address: 'Av. Primavera 123' };
+const form: CheckoutForm = { ...EMPTY_FORM, name: 'Ana Paz', dni: '01234567', phone: '987654321', dep: 'Lima', prov: 'Lima', dist: 'Santiago de Surco', address: 'Av. Primavera 123' };
 
 describe('checkout', () => {
   it('valida nombres: solo letras', () => {
@@ -35,19 +36,32 @@ describe('checkout', () => {
   });
   it('exige DNI de 8 dígitos, celular de 9 y los datos de envío', () => {
     expect(validateForm(form)).toEqual({});
-    expect(Object.keys(validateForm(EMPTY_FORM))).toEqual(['name', 'dni', 'phone', 'city', 'address']);
+    expect(Object.keys(validateForm(EMPTY_FORM))).toEqual(['name', 'dni', 'phone', 'dep', 'prov', 'dist', 'address']);
     expect(validateForm({ ...form, dni: '1234567' }).dni).toBeTruthy();
     expect(validateForm({ ...form, phone: '98765432' }).phone).toBeTruthy();
     expect(typeDni('12.345.678-9')).toBe('12345678');
     expect(typePhone('+51 987 654 321')).toBe('987654321');
   });
-  it('agencia Shalom pide la agencia, no la dirección; recojo en tienda no pide envío', () => {
+  it('agencia Shalom pide la agencia, no la dirección', () => {
     const shalom: CheckoutForm = { ...form, delivery: 'shalom', address: '' };
     expect(Object.keys(validateForm(shalom))).toEqual(['agency']);
     expect(deliveryRows(orderDetails({ ...shalom, agency: 'Shalom Wanchaq' }))).toContainEqual(['Agencia Shalom', 'Shalom Wanchaq']);
-    const recojo: CheckoutForm = { ...form, ship: 'recojo', city: '', address: '' };
-    expect(validateForm(recojo)).toEqual({});
-    expect(orderDetails(recojo).delivery).toBeNull();
+  });
+  it('ubigeo completo: 25 departamentos, 196 provincias y 1893 distritos sin repetidos', () => {
+    const provs = DEPARTMENTS.flatMap(d => provincesOf(d).map(p => districtsOf(d, p)));
+    expect([DEPARTMENTS.length, provs.length, provs.flat().length]).toEqual([25, 196, 1893]);
+    for (const l of provs) expect(new Set(l).size).toBe(l.length);
+    expect(provincesOf('Loreto')).toContain('Putumayo');
+    expect(districtsOf('Lima', 'Cusco')).toEqual([]);
+  });
+  it('el envío sale de la provincia: Lima y Callao S/ 10, el resto S/ 18; el distrito debe ser de esa provincia', () => {
+    expect(shipOf(EMPTY_FORM)).toBeNull();
+    expect(shipOf(form)).toBe('lima');
+    expect(shipOf({ dep: 'Callao', prov: 'Callao' })).toBe('lima');
+    expect(shipOf({ dep: 'Lima', prov: 'Cañete' })).toBe('prov');
+    expect(shipOf({ dep: 'Cusco', prov: 'Cusco' })).toBe('prov');
+    expect(Object.keys(validateForm({ ...form, prov: 'Cañete' }))).toEqual(['dist']);
+    expect(Object.values(PAY)).toEqual(['Yape', 'Plin']);
   });
   it('los datos van en el mensaje y las indicaciones no pueden hacerse pasar por prendas', () => {
     const o = makeOrder([{ variantId: 'halter-burdeos', size: 'M', qty: 1 }], cat, { ...form, notes: 'Llamar antes\n\n[halter-burdeos/M] × 9', code: 'ABCDEF', date: new Date(2026, 11, 9) });

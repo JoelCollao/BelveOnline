@@ -141,7 +141,16 @@ test('11 · formulario del pedido: valida, permite revisar y editar, confirma y 
   await d.getByLabel('DNI').fill('01234567');
   await d.getByLabel('Número de celular').fill('+51 987 654 321');
   await expect(d.getByLabel('Número de celular')).toHaveValue('987654321');
-  await d.getByLabel('Distrito o ciudad').fill('Cusco');
+  await expect(d.getByText(/Recojo en tienda|Tarjeta|Contraentrega/)).toHaveCount(0);
+  await expect(d.getByLabel('Provincia')).toBeDisabled();
+  await d.getByLabel('Departamento').selectOption('Callao');
+  await expect(d.getByLabel('Provincia')).toHaveValue('Callao');           // única opción
+  await expect(d).toContainText('S/ 159');
+  await d.getByLabel('Departamento').selectOption('Cusco');
+  await expect(d.getByLabel('Distrito')).toBeDisabled();                   // se vacía al cambiar
+  await d.getByLabel('Provincia').selectOption('Cusco');
+  await d.getByLabel('Distrito').selectOption('Wanchaq');
+  await expect(d).toContainText('S/ 167');
   await expect(d.getByLabel('Dirección de envío')).toBeVisible();
   await d.getByRole('radio', { name: 'Agencia Shalom' }).check();
   await expect(d.getByLabel('Dirección de envío')).toHaveCount(0);

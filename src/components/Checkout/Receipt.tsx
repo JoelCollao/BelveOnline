@@ -77,11 +77,9 @@ export function Receipt({ order: o, onClose }: { order: Order | null; onClose():
                 <div className={`${s.sumrow} ${s.big}`}><span>Total</span><span>{fmt2(o.total)}</span></div>
                 <div className={`${s.sumrow} ${s.tax}`}><span>Op. gravada {fmt2(o.grav)} · IGV 18% {fmt2(o.igv)}</span><span>IGV incluido</span></div>
               </div>
-              {o.delivery && (
-                <section className={s.rsec}><p className="lab">Datos de envío</p>
-                  <dl>{deliveryRows(o).map(([k, v]) => <div key={k}><dt className="lab mute">{k}</dt><dd>{v}</dd></div>)}</dl>
-                </section>
-              )}
+              <section className={s.rsec}><p className="lab">Datos de envío</p>
+                <dl>{deliveryRows(o).map(([k, v]) => <div key={k}><dt className="lab mute">{k}</dt><dd>{v}</dd></div>)}</dl>
+              </section>
               {o.notes && <section className={s.rsec}><p className="lab">Indicaciones u observaciones adicionales</p><p className={s.rtext}>{o.notes}</p></section>}
               <p className={s.rnote}>Este documento resume tu pedido y no es un comprobante de pago. BELVÉ te confirmará el pago por WhatsApp y te enviará tu boleta electrónica.</p>
             </div>

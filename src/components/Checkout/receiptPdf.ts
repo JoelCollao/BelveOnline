@@ -53,14 +53,17 @@ export async function buildPdf(o: Order): Promise<Blob> {
   /* datos de envío e indicaciones: fluyen y saltan de página antes del pie */
   const fit = (h: number) => { if (y + h > H - 29) { doc.addPage(); page(); y = 40; } };
   const section = (t: string) => { y += 6; fit(11); rule(y); y += 5.5; font('bold', 7); ink(INK); T(t, M, y, { charSpace: .35 }); y += 5; };
-  if (o.delivery) {
-    section('DATOS DE ENVÍO');
-    deliveryRows(o).forEach(([k, v]) => {
-      font('normal', 8.5); const ls = wrap(v, W - 2 * M - 36); fit((ls.length - 1) * 4);
-      ink(MUTE); T(k, M, y); ink(INK); ls.forEach(l => { T(l, M + 36, y); y += 4; }); y += .8;
-    });
-    y -= 4;
+  section('DATOS DE ENVÍO');
+  /* tipo, departamento, provincia y distrito en dos columnas; la dirección o agencia, a todo el ancho */
+  const cells = deliveryRows(o), place = cells.pop()!, LB = 28, half = W / 2 + 3;
+  for (const row of [cells.slice(0, 2), cells.slice(2), [place]]) {
+    font('normal', 8.5);
+    const wide = row.length === 1, ls = row.map(([, v]) => wrap(v, (wide ? W - 2 * M : W / 2 - M - 3) - LB)), n = Math.max(...ls.map(l => l.length));
+    fit((n - 1) * 4); font('normal', 8.5);
+    row.forEach(([k], i) => { const x = i ? half : M; ink(MUTE); T(k, x, y); ink(INK); ls[i].forEach((l, j) => T(l, x + LB, y + j * 4)); });
+    y += n * 4 + .8;
   }
+  y -= 4;
   if (o.notes) {
     section('INDICACIONES U OBSERVACIONES ADICIONALES');
     font('normal', 8.5);
