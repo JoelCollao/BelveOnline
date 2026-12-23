@@ -126,3 +126,47 @@ test('10 · perchero: solo prendas con video; al abrir, foto y luego reel con ca
   await expect(reel).toBeHidden({ timeout: 3000 });
   await expect(page.locator('#perchero button[data-id="bordado-rosa"]')).toBeFocused();
 });
+
+test('11 · formulario del pedido: valida, permite revisar y editar, confirma y genera el PDF', async ({ page }, info) => {
+  await page.goto('/');
+  await addPanel(page).click();
+  await expect(page.locator('#bagbtn')).toHaveAccessibleName('Abrir bolsa, 1 prenda', { timeout: 4000 });
+  await page.locator('#bagbtn').click();
+  const d = page.locator('#drawer');
+  await d.getByRole('button', { name: 'Ir a pagar' }).click();
+  await d.getByRole('button', { name: 'Revisar mis datos' }).click();
+  await expect(d).toContainText('El DNI debe tener 8 dígitos.');
+  await expect(d.getByLabel('Nombre y apellidos')).toBeFocused();
+  await d.getByLabel('Nombre y apellidos').fill('María Ñahui Paz');
+  await d.getByLabel('DNI').fill('01234567');
+  await d.getByLabel('Número de celular').fill('+51 987 654 321');
+  await expect(d.getByLabel('Número de celular')).toHaveValue('987654321');
+  await d.getByLabel('Distrito o ciudad').fill('Cusco');
+  await expect(d.getByLabel('Dirección de envío')).toBeVisible();
+  await d.getByRole('radio', { name: 'Agencia Shalom' }).check();
+  await expect(d.getByLabel('Dirección de envío')).toHaveCount(0);
+  await d.getByRole('button', { name: 'Revisar mis datos' }).click();
+  await expect(d.getByLabel('Agencia Shalom más cercana')).toBeFocused();   // falta la agencia
+  await d.getByLabel('Agencia Shalom más cercana').fill('Shalom Wanchaq');
+  await d.getByLabel('Indicaciones u observaciones adicionales').fill('Llamar antes de la entrega 💕\nLo recoge mi hermana');
+  await page.screenshot({ path: info.outputPath('formulario.png') });
+  await d.getByRole('button', { name: 'Revisar mis datos' }).click();
+  await expect(d).toContainText('Shalom Wanchaq');
+  await d.getByRole('button', { name: '← Editar mis datos' }).click();
+  await expect(d.getByLabel('DNI')).toHaveValue('01234567');
+  await d.getByRole('button', { name: 'Revisar mis datos' }).click();
+  await expect(d.getByText('Revisa tus datos')).toBeFocused();
+  await page.screenshot({ path: info.outputPath('revision.png') });
+  await d.getByRole('button', { name: 'CONFIRMAR DATOS DE MI PEDIDO' }).click();
+  const r = page.getByRole('dialog', { name: '¡Gracias por comprar en BELVE! ♡' });
+  await expect(r).toContainText('Hemos recibido tus datos correctamente.');
+  await expect(r.getByRole('article')).toContainText('01234567');
+  await expect(r.getByRole('article')).toContainText('Shalom Wanchaq');
+  await expect(r.getByRole('article')).toContainText('Lo recoge mi hermana');
+  await page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: () => false }); });
+  await r.getByRole('button', { name: 'Enviar por WhatsApp' }).click({ timeout: 15000 });
+  const [dl] = await Promise.all([page.waitForEvent('download'), r.getByRole('button', { name: /Guardar la nota en PDF/ }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^Pedido-BLV-.*\.pdf$/);
+  await dl.saveAs(info.outputPath('nota.pdf'));
+  await page.screenshot({ path: info.outputPath('gracias.png') });
+});

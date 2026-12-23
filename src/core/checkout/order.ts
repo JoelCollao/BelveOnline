@@ -7,6 +7,9 @@ export const SHIP = {
   recojo: { label: 'Recojo en tienda', price: 0 },
 } as const;
 export const PAY = { yape: 'Yape', plin: 'Plin', tarjeta: 'Tarjeta', contra: 'Contraentrega' } as const;
+/** Tipo de entrega cuando el pedido se envía (Lima o provincias). */
+export const DELIVERY = { domicilio: 'Domicilio', shalom: 'Agencia Shalom' } as const;
+export type DeliveryKey = keyof typeof DELIVERY;
 export type ShipKey = keyof typeof SHIP;
 export type PayKey = keyof typeof PAY;
 
@@ -16,8 +19,20 @@ export const fmtWA = (d: string) => `+51 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.s
 export const fmt2 = (n: number) => 'S/ ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export interface OrderItem { sku: string; name: string; color: string; size: string; qty: number; unit: number; amount: number; photo: string }
-export interface Order {
-  no: string; check: string; date: Date; name: string; wa: string; items: OrderItem[];
+/** Lo que la clienta escribe en el formulario, tal cual. */
+export interface CheckoutForm {
+  name: string; dni: string; phone: string; ship: ShipKey; delivery: DeliveryKey;
+  city: string; address: string; agency: string; notes: string; pay: PayKey;
+}
+export const EMPTY_FORM: CheckoutForm = { name: '', dni: '', phone: '', ship: 'lima', delivery: 'domicilio', city: '', address: '', agency: '', notes: '', pay: 'yape' };
+
+/** Datos ya limpios que viajan con el pedido. `delivery` es null si recoge en tienda. */
+export interface OrderDetails {
+  name: string; dni: string; phone: string; notes: string;
+  delivery: { type: DeliveryKey; city: string; place: string } | null;
+}
+export interface Order extends OrderDetails {
+  no: string; check: string; date: Date; wa: string; items: OrderItem[];
   sub: number; ship: { label: string; price: number }; total: number; grav: number; igv: number; pay: string;
 }
 
@@ -25,6 +40,42 @@ export interface Order {
 const NAME_OK = /^[\p{L}][\p{L}\p{M} '.\-]{1,59}$/u;
 export const cleanName = (x: string) => x.normalize('NFC').replace(/[\p{C}]/gu, '').trim().replace(/\s+/g, ' ').slice(0, 60);
 export const validName = (x: string) => NAME_OK.test(cleanName(x)) && cleanName(x).replace(/[^\p{L}]/gu, '').length >= 3;
+
+/* Texto libre: sin caracteres de control ni corchetes (en WhatsApp, [sku/talla] identifica prendas al verificar). */
+export const LINE_MAX = 120, NOTES_MAX = 500;
+const cleanText = (x: string) => x.normalize('NFC').replace(/\s+/g, ' ').replace(/\p{C}/gu, '').replace(/\[/g, '(').replace(/\]/g, ')').trim();
+const cleanLine = (x: string) => cleanText(x).slice(0, LINE_MAX);
+const cleanNotes = (x: string) => x.slice(0, NOTES_MAX).split(/\r?\n/).map(cleanText).filter(Boolean).join('\n');
+
+/** Solo dígitos mientras se escribe; en el celular se descarta el prefijo +51 si lo pegan. */
+export const typeDni = (x: string) => x.replace(/\D/g, '').slice(0, 8);
+export const typePhone = (x: string) => { const d = x.replace(/\D/g, ''); return (d.length === 11 && d.startsWith('51') ? d.slice(2) : d).slice(0, 9); };
+
+/* En el orden en que aparecen en pantalla: el foco va al primero con error. */
+export const FORM_FIELDS = ['name', 'dni', 'phone', 'city', 'address', 'agency'] as const;
+export type FormField = typeof FORM_FIELDS[number];
+export function validateForm(f: CheckoutForm): Partial<Record<FormField, string>> {
+  const e: Partial<Record<FormField, string>> = {};
+  if (!validName(f.name)) e.name = 'Escribe tu nombre y apellidos (solo letras).';
+  if (!/^\d{8}$/.test(f.dni)) e.dni = 'El DNI debe tener 8 dígitos.';
+  if (!/^\d{9}$/.test(f.phone)) e.phone = 'El celular debe tener 9 dígitos.';
+  if (f.ship === 'recojo') return e;
+  if (cleanLine(f.city).length < 2) e.city = 'Indica el distrito o ciudad de entrega.';
+  if (f.delivery === 'domicilio' && cleanLine(f.address).length < 5) e.address = 'Escribe la dirección completa.';
+  if (f.delivery === 'shalom' && cleanLine(f.agency).length < 3) e.agency = 'Indica la agencia Shalom donde recogerás tu pedido.';
+  return e;
+}
+
+export const orderDetails = (f: CheckoutForm): OrderDetails => ({
+  name: cleanName(f.name), dni: f.dni, phone: f.phone, notes: cleanNotes(f.notes),
+  delivery: f.ship === 'recojo' ? null : { type: f.delivery, city: cleanLine(f.city), place: cleanLine(f.delivery === 'shalom' ? f.agency : f.address) },
+});
+export const fmtPhone = (d: string) => d.replace(/(\d{3})(?=\d)/g, '$1 ');
+/** Filas de «Datos de envío»: las mismas en la revisión, la nota, el PDF y WhatsApp. */
+export const deliveryRows = ({ delivery: d }: OrderDetails): [string, string][] => d ? [
+  ['Tipo de entrega', DELIVERY[d.type]], ['Distrito o ciudad', d.city],
+  [d.type === 'shalom' ? 'Agencia Shalom' : 'Dirección de envío', d.place],
+] : [];
 
 /* Código del pedido: fecha + 6 caracteres aleatorios (sin 0/O/1/I), único entre clientes y no adivinable. */
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -39,7 +90,7 @@ export function checkCode(no: string, items: { sku: string; size: string; qty: n
   return h.toString(36).toUpperCase().padStart(7, '0').slice(-7);
 }
 
-export function makeOrder(lines: BagLine[], c: Catalog, o: { name: string; ship: ShipKey; pay: PayKey; code: string; date: Date }): Order {
+export function makeOrder(lines: BagLine[], c: Catalog, o: CheckoutForm & { code: string; date: Date }): Order {
   const d = o.date, ymd = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
   const items = lines.map(l => {
     const v = c.variants.find(x => x.id === l.variantId)!, p = c.products[v.productId], unit = p.price.amount / 100;
@@ -49,7 +100,7 @@ export function makeOrder(lines: BagLine[], c: Catalog, o: { name: string; ship:
   const grav = Math.round(total / 1.18 * 100) / 100;
   const no = `BLV-${ymd}-${o.code}`;
   return {
-    no, check: checkCode(no, items, o.ship, total), date: d, name: cleanName(o.name), wa: STORE_WA, items, sub,
+    ...orderDetails(o), no, check: checkCode(no, items, o.ship, total), date: d, wa: STORE_WA, items, sub,
     ship: { label: ship.label, price: ship.price }, total, grav, igv: Math.round((total - grav) * 100) / 100, pay: PAY[o.pay],
   };
 }
@@ -60,6 +111,10 @@ export const waText = (o: Order) => [
   `Hola, soy ${o.name}. Hice un pedido en BELVÉ.`, `Pedido: ${o.no}`,
   ...o.items.map(i => `• [${i.sku}/${i.size}] ${i.name} · ${i.color} · Talla ${i.size} × ${i.qty} — ${fmt2(i.amount)}`),
   `Envío: ${o.ship.label} — ${o.ship.price ? fmt2(o.ship.price) : 'Gratis'}`,
-  `Total: ${fmt2(o.total)} · Pago: ${o.pay}`, `Código de control: ${o.check}`, 'Te adjunto la nota de pedido en PDF. Quedo atenta a los datos para el pago.',
+  `Total: ${fmt2(o.total)} · Pago: ${o.pay}`, `Código de control: ${o.check}`,
+  `DNI: ${o.dni} · Celular: ${fmtPhone(o.phone)}`,
+  ...deliveryRows(o).map(([k, v]) => `${k}: ${v}`),
+  ...(o.notes ? [`Indicaciones: ${o.notes.replace(/\n/g, ' / ')}`] : []),
+  'Te adjunto la nota de pedido en PDF. Quedo atenta a los datos para el pago.',
 ].join('\n');
 export const waLink = (o: Order) => `https://wa.me/${o.wa}?text=${encodeURIComponent(waText(o))}`;
