@@ -11,10 +11,11 @@ import {
   DELIVERY, EMPTY_FORM, FORM_FIELDS, LINE_MAX, NOTES_MAX, PAY, PRIVACY_VERSION, SHIP, STORE_WA, deliveryRows, fmtPhone, fmtWA, makeOrder, orderDetails, randomCode, shipOf, typeDni, typePhone, validateForm,
   type CheckoutForm, type DeliveryKey, type FormField, type Order, type PayKey,
 } from '../../core/checkout/order';
-import { orderRequest } from '../../core/checkout/orderRequest';
+import { orderRequest, type OrderRequest } from '../../core/checkout/orderRequest';
 import { soles } from '../../core/domain/money';
 import { DEPARTMENTS, districtsOf, provincesOf } from '../../core/domain/ubigeo';
 import { Receipt } from '../Checkout/Receipt';
+import { PrivacyDialog } from '../Privacy/PrivacyDialog';
 
 const newCode = () => randomCode(crypto.getRandomValues(new Uint8Array(6)));
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -28,7 +29,15 @@ export function BagDrawer() {
   const [ck, setCk] = useState<CheckoutForm>(EMPTY_FORM);
   const [errs, setErrs] = useState<Partial<Record<FormField, string>>>({}), [busy, setBusy] = useState(false), [order, setOrder] = useState<Order | null>(null), [saved, setSaved] = useState(true);
   const stepRef = useRef<HTMLParagraphElement>(null), listRef = useRef<HTMLDivElement>(null), payRef = useRef<HTMLButtonElement>(null);
+  const [privacy, setPrivacy] = useState(false), pending = useRef<OrderRequest | null>(null);   // pending: pedido confirmado que aún no está en la base
   const closeReceipt = useCallback(() => setOrder(null), []);
+  /* al enviar por WhatsApp se registra a la vez lo que no se hubiera podido registrar al confirmar */
+  const sending = async () => {
+    const r = pending.current; if (!r) return;
+    if (await registerOrder(r) && pending.current === r) { pending.current = null; setSaved(true); }
+  };
+  /* enviado: se cierra la nota y se vuelve al inicio */
+  const sent = () => { setOrder(null); dispatch({ type: 'ui/requestCloseDetail' }); window.scrollTo({ top: 0, behavior: 'instant' }); };
   const ref = useRef<HTMLElement>(null), xRef = useRef<HTMLButtonElement>(null), titleRef = useRef<HTMLHeadingElement>(null);
   const pendingFocus = useRef<{ key: string; sel: string } | null>(null);
   const close = () => dispatch({ type: 'ui/closeDrawer' });
@@ -83,9 +92,10 @@ export function BagDrawer() {
     if (busy) return;
     setBusy(true);
     const o = makeOrder(lines, catalog, { ...ck, code: newCode(), date: new Date() });
+    const req = orderRequest(o, ck, lines);
     /* si no se pudo registrar, el pedido sigue por WhatsApp y la nota lo avisa */
-    const [ok] = await Promise.all([registerOrder(orderRequest(o, ck, lines)), wait(reducedMotion() ? 0 : 400)]);
-    setSaved(ok);
+    const [ok] = await Promise.all([registerOrder(req), wait(reducedMotion() ? 0 : 400)]);
+    pending.current = ok ? null : req; setSaved(ok);
     dispatch({ type: 'bag/clear' }); setCk(EMPTY_FORM); setBusy(false); setStep('bag');
     close(); setOrder(o);
   }
@@ -156,8 +166,9 @@ export function BagDrawer() {
               <div className={s.fld}>
                 <label className={s.agree}>
                   <input id="ckprivacy" type="checkbox" required checked={!!ck.privacy} aria-describedby="e-privacy" aria-invalid={!!errs.privacy} onChange={e => set({ privacy: e.target.checked ? PRIVACY_VERSION : '' })} />
-                  <span className="sm">Acepto que BELVÉ use mis datos para gestionar este pedido, según el <a href="/privacidad" target="_blank" rel="noopener">aviso de privacidad</a>.</span>
+                  <span className="sm">Acepto que BELVÉ use mis datos para gestionar este pedido, según el aviso de privacidad.</span>
                 </label>
+                <button type="button" className={`sm ${s.read}`} onClick={() => setPrivacy(true)}>Leer el aviso de privacidad</button>
                 <span className={s.err} id="e-privacy" aria-live="polite">{errs.privacy}</span>
               </div>
               <p className="xs mute">Tu pedido se envía por WhatsApp a BELVÉ ({fmtWA(STORE_WA)}) y allí coordinamos el pago.</p>
@@ -221,8 +232,9 @@ export function BagDrawer() {
             <p className="mute xs">Recibirás tu nota de pedido y la enviarás a BELVÉ por WhatsApp para pagar.</p>
           </div>
         )}
+        <PrivacyDialog open={privacy} onClose={() => setPrivacy(false)} />
       </aside>
-      <Receipt order={order} saved={saved} onClose={closeReceipt} />
+      <Receipt order={order} saved={saved} onClose={closeReceipt} onSending={sending} onSent={sent} />
     </>
   );
 }
