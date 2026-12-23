@@ -3,26 +3,28 @@ import { open, settle, imagesReady } from './helpers';
 /* Mismos pasos para la Opción B de referencia y para la app (SDD §12.2) */
 const img = async (page: Page) => { await imagesReady(page); await settle(page, 300); };
 const snap = async (page: Page, name: string, mask: string[] = []) => { await img(page); await expect(page).toHaveScreenshot(`${name}.png`, { mask: mask.map(m => page.locator(m)) }); };
+/* bajo el desfile la app ya no es la Opción B: catálogo nuevo y Reel Closet solo con prendas con video */
+const SECCIONES = ['#catalogo', '#perchero'];
 const nextLook = async (page: Page) => { await page.click('[aria-label="Look siguiente"]'); await settle(page, 1300); };
 
 test('inicio, scroll y looks', async ({ page }) => {
   await open(page);
-  await snap(page, '01-inicio', ['#perchero']);
+  await snap(page, '01-inicio', SECCIONES);
   await page.evaluate(() => scrollTo(0, innerHeight * .5)); await settle(page);
-  await snap(page, '02-scroll', ['#perchero']);   // el perchero ya no es el de la Opción B (solo prendas con video)
+  await snap(page, '02-scroll', SECCIONES);
   await page.evaluate(() => scrollTo(0, 0));
-  for (const n of [2, 3]) { await nextLook(page); await snap(page, `03-look${n}`, ['#perchero']); }
+  for (const n of [2, 3]) { await nextLook(page); await snap(page, `03-look${n}`, SECCIONES); }
 });
 
 test('otra foto, color, talla y añadir desde el panel', async ({ page }) => {
   await open(page);
   await page.locator('[aria-label^="Ver otra foto de"]').click(); await settle(page, 600);
-  await snap(page, '04-otra-foto', ['#perchero']);
+  await snap(page, '04-otra-foto', SECCIONES);
   await page.getByRole('button', { name: 'Color Chocolate' }).first().click(); await settle(page, 1300);
   await page.locator('aside').getByRole('button', { name: 'L', exact: true }).click(); await settle(page);
-  await snap(page, '05-color-talla', ['#perchero']);
+  await snap(page, '05-color-talla', SECCIONES);
   await page.locator('aside').getByRole('button', { name: /^Añadir a la bolsa/ }).click(); await settle(page, 600);
-  await snap(page, '06-añadido', ['#perchero']);
+  await snap(page, '06-añadido', SECCIONES);
 });
 
 test('detalle desde el panel', async ({ page }) => {

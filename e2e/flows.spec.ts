@@ -107,12 +107,12 @@ test('9 · clic en el hueco a la derecha del panel del detalle lo cierra', async
   await expect(page.locator('#detail')).toBeHidden({ timeout: 3000 });
 });
 
-test('10 · perchero: solo prendas con video; al abrir, foto y luego reel con características (sin talla, color ni precio)', async ({ page }) => {
+test('10 · Reel Closet: una prenda por producto con video; al abrir, foto y luego reel con características (sin talla, color ni precio)', async ({ page }) => {
   await page.goto('/');
   const items = page.locator('#perchero button[data-id]');
-  await expect(items).toHaveCount(3);                                   // solo el Conjunto Bordado tiene video
-  for (const id of await items.evaluateAll(els => els.map(e => e.getAttribute('data-id')))) expect(id).toMatch(/^bordado-/);
-  await page.locator('#perchero button[data-id="bordado-rosa"]').click();
+  await expect(items).toHaveCount(1);                                   // solo el Conjunto Bordado tiene video; cuelga un color
+  await expect(items).toHaveAttribute('data-id', /^bordado-/);
+  await items.click();
   const reel = page.getByRole('dialog', { name: 'Conjunto Bordado' });
   await expect(reel).toBeVisible();
   await expect(reel.locator('img')).toBeVisible();                     // primero la foto
@@ -124,7 +124,7 @@ test('10 · perchero: solo prendas con video; al abrir, foto y luego reel con ca
   expect(await reel.locator('video').evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(reel).toBeHidden({ timeout: 3000 });
-  await expect(page.locator('#perchero button[data-id="bordado-rosa"]')).toBeFocused();
+  await expect(items).toBeFocused();
 });
 
 test('11 · formulario del pedido: valida, permite revisar y editar, confirma y genera el PDF', async ({ page }, info) => {

@@ -245,6 +245,15 @@ footer p{font-size:14px}
 @media(hover:none){.pos-c .hg2{display:grid;background:var(--ink);animation:pulse 2.4s ease-in-out infinite}.pos-l .hv,.pos-r .hv{display:grid;background:var(--red)}}
 @keyframes pulse{50%{scale:1.08}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition-duration:.01s!important}.ri{opacity:1}}
+/* cambios de diseño aprobados después de la Opción B (index.html conserva el original) */
+.pprice{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dprice{align-items:center;flex-wrap:wrap}
+.price{display:inline-flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.now{font-weight:600;font-size:1.12em;color:var(--ink)}
+.dfoot:empty{display:none}
+.mnav{margin:auto 0}.mnav .mlinks{margin:0}
+.mcats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:22px}
+.mcats a{font-size:15px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}
 </style>
 </head>
 <body>
@@ -270,7 +279,7 @@ footer p{font-size:14px}
    <p class="lname"><span id="lookName" class="cond"></span><span id="lookIdx" class="lab mute"></span></p>
    <div class="lr" id="lr"><div class="rod"></div><div class="pieces" id="pieces"></div></div>
    <div class="pmeta">
-    <div class="prow2"><p><span class="pprice" id="pprice"></span> <span class="lab mute demo">precio de ejemplo</span></p><button class="lab dlink" id="dlink">Ver detalle →</button></div>
+    <div class="prow2"><p class="pprice"><span class="price"><span class="now" id="pprice"></span></span></p><button class="lab dlink" id="dlink">Ver detalle →</button></div>
     <div class="swatches" id="swatches" role="group" aria-label="Color"></div>
     <div class="sizes" id="psizes" role="group" aria-label="Talla"></div>
     <p class="lab inbag" id="inbag" aria-live="polite"></p>
@@ -278,7 +287,7 @@ footer p{font-size:14px}
   </div>
   <button class="complete" id="complete"><span class="lab" id="clab">Añadir a la bolsa</span><span id="ctot"></span></button>
  </aside>
- <a href="#perchero" class="cue lab">Baja al perchero ↓</a>
+ <a href="#perchero" class="cue lab">Ver el catálogo ↓</a>
 </section>
 
 <section class="railsec" id="perchero" aria-label="El perchero">
@@ -298,7 +307,7 @@ footer p{font-size:14px}
   <p class="lab mute" id="dcat"></p>
   <h2 class="cond dname" id="dname"></h2>
   <p class="lab mute" id="dtag"></p>
-  <p class="dprice"><span id="dprice"></span><span class="lab mute demo">precio de ejemplo</span></p>
+  <p class="dprice"><span class="price"><span class="now" id="dprice"></span></span></p>
   <p class="ddesc" id="ddesc"></p>
   <div class="thumbs" id="thumbs"></div>
   <hr>
@@ -325,8 +334,8 @@ footer p{font-size:14px}
 
 <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menú">
  <button class="x" id="mx" aria-label="Cerrar menú">×</button>
- <nav class="mlinks" aria-label="Secciones"><a href="#desfile" data-close>Desfile</a><a href="#perchero" data-close>El perchero</a><button data-openbag>Bolsa</button></nav>
- <div class="minfo lab"><span>Nueva colección</span><span>Lima · Perú</span><span>hola@belve.pe</span></div>
+ <nav class="mnav" aria-label="Secciones"><div class="mlinks"><a href="#desfile" data-close>Desfile</a><a href="#perchero" data-close>Catálogo</a><a href="#perchero" data-close>Reel Closet</a><button data-openbag>Bolsa</button></div><div class="mcats"><a href="#perchero" data-close>Enterizos</a><a href="#perchero" data-close>Vestidos</a><a href="#perchero" data-close>Conjuntos de short</a><a href="#perchero" data-close>Conjuntos de pantalón</a></div></nav>
+ <div class="minfo lab"><span>Nueva colección</span><span>Lima · Perú</span><span>santosanccomariabelen@gmail.com</span></div>
 </div>
 
 <footer id="foot">
@@ -547,10 +556,10 @@ $('#dadd').onclick=()=>{if(dBusy||dI===null)return;
 /* ---------- cajón de la bolsa ---------- */
 let bagOpener=null;
 function renderBag(){$('#dcount').textContent=`(${count()})`;
- if(!bag.length){$('#dl').innerHTML=`<div class="empty"><p class="cond">Tu bolsa está vacía.</p><p class="mute">Elige un look en el desfile o descuelga una foto del perchero.</p><button class="btn k" data-go="#perchero">Ir al perchero</button></div>`;$('#dfoot').innerHTML='';return}
+ if(!bag.length){$('#dl').innerHTML=`<div class="empty"><p class="cond">Tu bolsa está vacía.</p><p class="mute">Elige un look en el desfile o descuelga una foto del Reel Closet.</p><button class="btn k" data-go="#perchero">Ir al Reel Closet</button></div>`;$('#dfoot').innerHTML='';return}
  $('#dl').innerHTML=bag.map((x,i)=>{const v=V[VI[x.v]],p=prod(v),k=`${x.v}|${x.s}`;return `<div class="bi"><div class="bt"><img src="${src(v.ph[0],1)}" alt=""></div><div><p class="pn">${p.n}</p><p class="mute sm">${v.col} · Talla ${x.s}</p><div class="qty"><button data-q="-1" data-i="${i}" data-key="${k}" aria-label="Quitar una unidad de ${p.n}, ${v.col}, talla ${x.s}">−</button><span>${x.q}</span><button data-q="1" data-i="${i}" data-key="${k}" aria-label="Añadir una unidad de ${p.n}, ${v.col}, talla ${x.s}">+</button></div></div><div class="br"><p>${fmt(p.p*x.q)}</p><button class="rm" data-rm="${i}" aria-label="Quitar ${p.n}, ${v.col}, talla ${x.s}">Quitar</button></div></div>`}).join('');
  const sub=bag.reduce((a,x)=>a+prod(V[VI[x.v]]).p*x.q,0);
- $('#dfoot').innerHTML=`<div class="tot"><span class="lab">Subtotal</span><span>${fmt(sub)}</span></div><p class="mute sm">Precios de ejemplo · envío y cambios por definir.</p><button class="btn k wide" id="pay">Ir a pagar</button><p class="sm" id="paymsg" role="status"></p><p class="mute xs">Prototipo: el pago no está conectado.</p>`}
+ $('#dfoot').innerHTML=`<div class="tot"><span class="lab">Subtotal</span><span>${fmt(sub)}</span></div><p class="mute sm">El envío se calcula en el siguiente paso.</p><button class="btn k wide" id="pay">Ir a pagar</button>`}
 function openBag(){bagOpener=document.activeElement;renderBag();drawer.classList.add('open');scrim.classList.add('open');syncTrap();setTimeout(()=>$('#bx').focus(),80)}
 function closeBag(){drawer.classList.remove('open');scrim.classList.remove('open');syncTrap();(bagOpener&&bagOpener.isConnected&&!bagOpener.closest('[inert]')?bagOpener:$('#bagbtn')).focus({preventScroll:true})}
 $('#bagbtn').onclick=openBag;$('#bx').onclick=closeBag;scrim.onclick=closeBag;
