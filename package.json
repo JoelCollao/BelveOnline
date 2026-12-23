@@ -7,6 +7,7 @@
     "content": "tsx scripts/content/run.ts",
     "content:seed": "tsx scripts/content/seed.ts",
     "verificar": "tsx scripts/verificarPedido.ts",
+    "admin": "tsx scripts/crearAdmin.ts",
     "predev": "npm run content",
     "dev": "vite",
     "prebuild": "npm run content",

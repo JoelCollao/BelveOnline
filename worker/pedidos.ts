@@ -11,6 +11,7 @@ interface Limiter { limit(o: { key: string }): Promise<{ success: boolean }> }
 export interface Env {
   DB: D1Database;
   LIMITE_PEDIDOS: Limiter;
+  LIMITE_LOGIN: Limiter;
 }
 
 const MAX_BODY = 16_384;
