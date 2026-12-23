@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import s from './Receipt.module.css';
-import { fmt2, fmtDate, fmtWA, pdfName, waLink, waText, type Order } from '../../core/checkout/order';
+import { deliveryRows, fmt2, fmtDate, fmtPhone, fmtWA, pdfName, waLink, waText, type Order } from '../../core/checkout/order';
 import { createFocusTrap } from '../../behaviors/focusTrap';
 import { buildPdf } from './receiptPdf';
 
@@ -60,7 +60,7 @@ export function Receipt({ order: o, onClose }: { order: Order | null; onClose():
             </header>
             <div className={s.rbody}>
               <dl className={s.rmeta}>
-                {([['Fecha', fmtDate(o.date)], ['Cliente', o.name], ['WhatsApp BELVÉ', fmtWA(o.wa)], ['Pago', o.pay], ['Entrega', o.ship.label], ['Código de control', o.check]] as const)
+                {([['Fecha', fmtDate(o.date)], ['Cliente', o.name], ['DNI', o.dni], ['Celular', fmtPhone(o.phone)], ['WhatsApp BELVÉ', fmtWA(o.wa)], ['Pago', o.pay], ['Entrega', o.ship.label], ['Código de control', o.check]] as const)
                   .map(([k, v]) => <div key={k}><dt className="lab mute">{k}</dt><dd>{v}</dd></div>)}
               </dl>
               <table className={s.ritems}>
@@ -77,12 +77,17 @@ export function Receipt({ order: o, onClose }: { order: Order | null; onClose():
                 <div className={`${s.sumrow} ${s.big}`}><span>Total</span><span>{fmt2(o.total)}</span></div>
                 <div className={`${s.sumrow} ${s.tax}`}><span>Op. gravada {fmt2(o.grav)} · IGV 18% {fmt2(o.igv)}</span><span>IGV incluido</span></div>
               </div>
+              <section className={s.rsec}><p className="lab">Datos de envío</p>
+                <dl>{deliveryRows(o).map(([k, v]) => <div key={k}><dt className="lab mute">{k}</dt><dd>{v}</dd></div>)}</dl>
+              </section>
+              {o.notes && <section className={s.rsec}><p className="lab">Indicaciones u observaciones adicionales</p><p className={s.rtext}>{o.notes}</p></section>}
               <p className={s.rnote}>Este documento resume tu pedido y no es un comprobante de pago. BELVÉ te confirmará el pago por WhatsApp y te enviará tu boleta electrónica.</p>
             </div>
           </article>
           <div className={s.ract}>
-            <p className={`cond ${s.rt}`} id="rtitle" tabIndex={-1} ref={titleRef}>Pedido registrado</p>
-            <p className="sm">Gracias, {o.name.split(' ')[0]}. Tu pedido {o.no} quedó registrado. Envía la nota de pedido a BELVÉ por WhatsApp ({fmtWA(o.wa)}) para coordinar el pago y la entrega.</p>
+            <p className={`cond ${s.rt}`} id="rtitle" tabIndex={-1} ref={titleRef}>¡Gracias por comprar en BELVE! ♡</p>
+            <p className="sm">Hemos recibido tus datos correctamente. Estamos preparando tu pedido con mucho cariño. ¡Gracias por confiar en nosotros!</p>
+            <p className="sm"><b>Último paso:</b> envía la nota del pedido {o.no} a BELVÉ por WhatsApp ({fmtWA(o.wa)}) para coordinar el pago y la entrega.</p>
             <button className="btn red wide" disabled={!pdf && !pdfFail} onClick={send}>{pdf ? 'Enviar por WhatsApp' : pdfFail ? 'Abrir WhatsApp sin PDF' : 'Preparando PDF…'}</button>
             {fallback && (
               <div className={s.rfb}>

@@ -7,8 +7,12 @@ import { useAppState } from '../../adapters/react/useAppState';
 import { useDispatch } from '../../adapters/react/useDispatch';
 import { createFocusTrap } from '../../behaviors/focusTrap';
 import { reducedMotion } from '../../behaviors/media';
-import { PAY, SHIP, STORE_WA, fmtWA, makeOrder, randomCode, validName, type Order, type PayKey, type ShipKey } from '../../core/checkout/order';
+import {
+  DELIVERY, EMPTY_FORM, FORM_FIELDS, LINE_MAX, NOTES_MAX, PAY, SHIP, STORE_WA, deliveryRows, fmtPhone, fmtWA, makeOrder, orderDetails, randomCode, shipOf, typeDni, typePhone, validateForm,
+  type CheckoutForm, type DeliveryKey, type FormField, type Order, type PayKey,
+} from '../../core/checkout/order';
 import { soles } from '../../core/domain/money';
+import { DEPARTMENTS, districtsOf, provincesOf } from '../../core/domain/ubigeo';
 import { Receipt } from '../Checkout/Receipt';
 
 const newCode = () => randomCode(crypto.getRandomValues(new Uint8Array(6)));
@@ -19,10 +23,10 @@ const lineKey = (id: string, size: string) => `${id}|${size}`;
 export function BagDrawer() {
   const catalog = useCatalog(), dispatch = useDispatch();
   const open = useAppState(st => st.ui.drawerOpen), lines = useAppState(st => st.bag.lines);
-  const [step, setStep] = useState<'bag' | 'checkout'>('bag');
-  const [ck, setCk] = useState<{ name: string; ship: ShipKey; pay: PayKey }>({ name: '', ship: 'lima', pay: 'yape' });
-  const [nameErr, setNameErr] = useState(''), [busy, setBusy] = useState(false), [order, setOrder] = useState<Order | null>(null);
-  const nameRef = useRef<HTMLInputElement>(null), payRef = useRef<HTMLButtonElement>(null);
+  const [step, setStep] = useState<'bag' | 'checkout' | 'review'>('bag');
+  const [ck, setCk] = useState<CheckoutForm>(EMPTY_FORM);
+  const [errs, setErrs] = useState<Partial<Record<FormField, string>>>({}), [busy, setBusy] = useState(false), [order, setOrder] = useState<Order | null>(null);
+  const stepRef = useRef<HTMLParagraphElement>(null), listRef = useRef<HTMLDivElement>(null), payRef = useRef<HTMLButtonElement>(null);
   const closeReceipt = useCallback(() => setOrder(null), []);
   const ref = useRef<HTMLElement>(null), xRef = useRef<HTMLButtonElement>(null), titleRef = useRef<HTMLHeadingElement>(null);
   const pendingFocus = useRef<{ key: string; sel: string } | null>(null);
@@ -61,17 +65,49 @@ export function BagDrawer() {
     dispatch({ type: 'bag/removeLine', index: i });
   };
 
-  const sub = bagSubtotal(lines, catalog), shipCost = SHIP[ck.ship].price;
+  const sub = bagSubtotal(lines, catalog), shipKey = shipOf(ck), shipCost = shipKey ? SHIP[shipKey].price : 0;
   const total = { ...sub, amount: sub.amount + shipCost * 100 };
 
-  async function pay(e: React.FormEvent) {
-    e.preventDefault(); if (busy) return;
-    if (!validName(ck.name)) { setNameErr('Escribe tu nombre y apellido (solo letras).'); nameRef.current?.focus(); return; }
+  const set = (patch: Partial<CheckoutForm>) => { setCk(c => ({ ...c, ...patch })); setErrs(e => ({ ...e, ...Object.fromEntries(Object.keys(patch).map(k => [k, undefined])) })); };
+  /* cada paso empieza arriba y con el foco en su título */
+  const goTo = (st: 'checkout' | 'review') => { setStep(st); setTimeout(() => { listRef.current?.scrollTo(0, 0); stepRef.current?.focus({ preventScroll: true }); }); };
+
+  function review(e: React.FormEvent) {
+    e.preventDefault();
+    const bad = validateForm(ck), first = FORM_FIELDS.find(k => bad[k]);
+    setErrs(bad);
+    if (first) document.getElementById('ck' + first)?.focus(); else goTo('review');
+  }
+  async function confirm() {
+    if (busy) return;
     setBusy(true); await wait(reducedMotion() ? 0 : 400);
     const o = makeOrder(lines, catalog, { ...ck, code: newCode(), date: new Date() });
-    dispatch({ type: 'bag/clear' }); setCk(c => ({ ...c, name: '' })); setBusy(false); setStep('bag');
+    dispatch({ type: 'bag/clear' }); setCk(EMPTY_FORM); setBusy(false); setStep('bag');
     close(); setOrder(o);
   }
+
+  const field = (k: FormField, label: string, props: React.InputHTMLAttributes<HTMLInputElement>, clean = (x: string) => x) => (
+    <div className={s.fld}>
+      <label className="lab" htmlFor={'ck' + k}>{label}</label>
+      <input id={'ck' + k} required maxLength={LINE_MAX} value={ck[k]} aria-describedby={'e-' + k} aria-invalid={!!errs[k]} onChange={e => set({ [k]: clean(e.target.value) })} {...props} />
+      <span className={s.err} id={'e-' + k} aria-live="polite">{errs[k]}</span>
+    </div>
+  );
+  const pick = (k: 'dep' | 'prov' | 'dist', label: string, list: string[], onPick: (v: string) => void) => (
+    <div className={s.fld}>
+      <label className="lab" htmlFor={'ck' + k}>{label}</label>
+      <select id={'ck' + k} required value={ck[k]} disabled={!list.length} aria-describedby={'e-' + k} aria-invalid={!!errs[k]} onChange={e => onPick(e.target.value)}>
+        <option value="" disabled>Seleccionar {label.toLowerCase()}</option>
+        {list.map(x => <option key={x}>{x}</option>)}
+      </select>
+      <span className={s.err} id={'e-' + k} aria-live="polite">{errs[k]}</span>
+    </div>
+  );
+  /* al cambiar un nivel se vacían los de abajo; si solo hay una opción (Callao), se elige sola */
+  const only = (list: string[]) => list.length === 1 ? list[0] : '';
+  const pickProv = (dep: string, prov: string) => set({ dep, prov, dist: only(districtsOf(dep, prov)) });
+  const det = orderDetails(ck);
+  const rows = (list: [string, string][]) => <dl className={s.rv}>{list.map(([k, v]) => <div key={k}><dt className="mute">{k}</dt><dd>{v}</dd></div>)}</dl>;
 
   return (
     <>
@@ -81,28 +117,56 @@ export function BagDrawer() {
           <h2 className={`cond ${s.dt}`} id="bag-t" ref={titleRef} tabIndex={-1}>Tu bolsa <span>({bagCount(lines)})</span></h2>
           <button className="x" ref={xRef} aria-label="Cerrar bolsa" onClick={close}>×</button>
         </div>
-        <div className={s.dl}>
+        <div className={s.dl} ref={listRef}>
           {step === 'checkout' && lines.length ? (
-            <form className={s.ck} id="ck" noValidate onSubmit={pay}>
+            <form className={s.ck} id="ck" noValidate onSubmit={review}>
               <button type="button" className={`lab ${s.back}`} onClick={() => { setStep('bag'); setTimeout(() => payRef.current?.focus()); }}>← Volver a la bolsa</button>
-              <p className={`cond ${s.ckt}`}>Datos del pedido</p>
-              <div className={s.fld}>
-                <label className="lab" htmlFor="ckname">Nombre y apellido</label>
-                <input id="ckname" ref={nameRef} autoComplete="name" maxLength={60} value={ck.name} aria-describedby="e-name" aria-invalid={!!nameErr}
-                  onChange={e => { setCk({ ...ck, name: e.target.value }); setNameErr(''); }} />
-                <span className={s.err} id="e-name" aria-live="polite">{nameErr}</span>
+              <p className={`cond ${s.ckt}`} ref={stepRef} tabIndex={-1}>Datos del pedido</p>
+              <h3 className={s.sec}>Datos personales</h3>
+              {field('name', 'Nombre y apellidos', { autoComplete: 'name', maxLength: 60 })}
+              <div className={s.two}>
+                {field('dni', 'DNI', { inputMode: 'numeric', autoComplete: 'off', maxLength: undefined, placeholder: '8 dígitos' }, typeDni)}
+                {field('phone', 'Número de celular', { type: 'tel', inputMode: 'numeric', autoComplete: 'tel-national', maxLength: undefined, placeholder: '9 dígitos' }, typePhone)}
               </div>
-              <p className="xs mute">Tu pedido se envía por WhatsApp a BELVÉ ({fmtWA(STORE_WA)}) y allí coordinamos el pago.</p>
-              <fieldset className={s.fs}><legend className="lab">Entrega</legend>
-                <div className={s.opts}>{(Object.keys(SHIP) as ShipKey[]).map(k => (
-                  <label key={k}><input type="radio" name="ship" value={k} checked={ck.ship === k} onChange={() => setCk({ ...ck, ship: k })} />
-                    <span>{SHIP[k].label} · {SHIP[k].price ? formatMoney(soles(SHIP[k].price)) : 'Gratis'}</span></label>))}</div>
+              <h3 className={s.sec}>Datos de envío</h3>
+              <fieldset className={s.fs}><legend className="lab">Tipo de entrega</legend>
+                <div className={s.opts}>{(Object.keys(DELIVERY) as DeliveryKey[]).map(k => (
+                  <label key={k}><input type="radio" name="delivery" value={k} checked={ck.delivery === k} onChange={() => set({ delivery: k })} /><span>{DELIVERY[k]}</span></label>))}</div>
               </fieldset>
+              {pick('dep', 'Departamento', DEPARTMENTS, v => pickProv(v, only(provincesOf(v))))}
+              {pick('prov', 'Provincia', provincesOf(ck.dep), v => pickProv(ck.dep, v))}
+              {pick('dist', 'Distrito', districtsOf(ck.dep, ck.prov), v => set({ dist: v }))}
+              {ck.delivery === 'domicilio'
+                ? field('address', 'Dirección de envío', { autoComplete: 'street-address', placeholder: 'Calle, número, urbanización' })
+                : field('agency', 'Agencia Shalom más cercana', { autoComplete: 'off', placeholder: 'Nombre o ubicación de la agencia' })}
+              <h3 className={s.sec}><label htmlFor="cknotes">Indicaciones u observaciones adicionales</label></h3>
+              <div className={s.fld}>
+                <textarea id="cknotes" rows={5} maxLength={NOTES_MAX} value={ck.notes} aria-describedby="h-notes" onChange={e => set({ notes: e.target.value })}
+                  placeholder="Ej.: llamar antes de la entrega, dejar el pedido con un familiar, entregar en mi centro de trabajo…" />
+                <span className="xs mute" id="h-notes">Opcional. Cuéntanos cualquier detalle o referencia para ubicar tu domicilio.</span>
+              </div>
               <fieldset className={s.fs}><legend className="lab">Método de pago</legend>
                 <div className={s.opts}>{(Object.keys(PAY) as PayKey[]).map(k => (
-                  <label key={k}><input type="radio" name="pay" value={k} checked={ck.pay === k} onChange={() => setCk({ ...ck, pay: k })} /><span>{PAY[k]}</span></label>))}</div>
+                  <label key={k}><input type="radio" name="pay" value={k} checked={ck.pay === k} onChange={() => set({ pay: k })} /><span>{PAY[k]}</span></label>))}</div>
               </fieldset>
+              <p className="xs mute">Tu pedido se envía por WhatsApp a BELVÉ ({fmtWA(STORE_WA)}) y allí coordinamos el pago.</p>
             </form>
+          ) : step === 'review' && lines.length ? (
+            <div className={s.ck}>
+              <button type="button" className={`lab ${s.back}`} disabled={busy} onClick={() => goTo('checkout')}>← Editar mis datos</button>
+              <p className={`cond ${s.ckt}`} ref={stepRef} tabIndex={-1}>Revisa tus datos</p>
+              <h3 className={s.sec}>Datos personales</h3>
+              {rows([['Nombre y apellidos', det.name], ['DNI', det.dni], ['Celular', fmtPhone(det.phone)]])}
+              <h3 className={s.sec}>Datos de envío</h3>
+              {rows(deliveryRows(det))}
+              <h3 className={s.sec}>Indicaciones u observaciones adicionales</h3>
+              <p className={s.nt}>{det.notes || 'Sin indicaciones.'}</p>
+              <h3 className={s.sec}>Tu pedido</h3>
+              {rows([...lines.map((l): [string, string] => {
+                const v = catalog.variants.find(x => x.id === l.variantId)!;
+                return [`${catalog.products[v.productId].name} × ${l.qty}`, `${v.colorName} · Talla ${l.size}`];
+              }), ['Método de pago', PAY[ck.pay]]])}
+            </div>
           ) : !lines.length ? (
             <div className={s.empty}>
               <p className="cond">Tu bolsa está vacía.</p>
@@ -131,16 +195,18 @@ export function BagDrawer() {
         {lines.length > 0 && step === 'bag' && (
           <div className={s.dfoot}>
             <div className={s.tot}><span className="lab">Subtotal</span><span>{formatMoney(sub)}</span></div>
-            <p className="mute sm">El envío se elige en el siguiente paso.</p>
-            <button className="btn k wide" ref={payRef} onClick={() => { setStep('checkout'); setTimeout(() => nameRef.current?.focus()); }}>Ir a pagar</button>
+            <p className="mute sm">El envío se calcula en el siguiente paso.</p>
+            <button className="btn k wide" ref={payRef} onClick={() => goTo('checkout')}>Ir a pagar</button>
           </div>
         )}
-        {lines.length > 0 && step === 'checkout' && (
+        {lines.length > 0 && step !== 'bag' && (
           <div className={s.dfoot}>
             <div className={s.sumrow}><span>Subtotal</span><span>{formatMoney(sub)}</span></div>
-            <div className={s.sumrow}><span>Envío</span><span>{shipCost ? formatMoney(soles(shipCost)) : 'Gratis'}</span></div>
-            <div className={s.tot}><span className="lab">Total</span><span>{formatMoney(total)}</span></div>
-            <button className="btn k wide" type="submit" form="ck" disabled={busy}>{busy ? 'Registrando pedido…' : `Confirmar pedido · ${formatMoney(total)}`}</button>
+            <div className={s.sumrow}><span>Envío</span><span>{shipKey ? formatMoney(soles(shipCost)) : 'Según tu provincia'}</span></div>
+            <div className={s.tot}><span className="lab">Total</span><span>{shipKey ? formatMoney(total) : '—'}</span></div>
+            {step === 'checkout'
+              ? <button key="review" className="btn k wide" type="submit" form="ck">Revisar mis datos</button>
+              : <button key="confirm" className="btn k wide" type="button" disabled={busy} onClick={confirm}>{busy ? 'Registrando pedido…' : 'CONFIRMAR DATOS DE MI PEDIDO'}</button>}
             <p className="mute xs">Recibirás tu nota de pedido y la enviarás a BELVÉ por WhatsApp para pagar.</p>
           </div>
         )}

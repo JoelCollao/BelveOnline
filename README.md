@@ -32,7 +32,7 @@ content/products/<producto>/            p. ej. halter
 | `npm test` | Vitest: dominio, reducers, pipeline de contenido, behaviors |
 | `npm run lint` | ESLint, incluidas las reglas de límites entre capas (SDD §2.4) |
 | `npm run e2e:baseline` | Captura la línea base visual desde `reference/opcionB/index.baseline.html` |
-| `npm run e2e` | Regresión visual contra esa línea base + flujos E2E 1–9 (requiere `npm run build`) |
+| `npm run e2e` | Regresión visual contra esa línea base + flujos E2E 1–11 (requiere `npm run build`) |
 
 ## Dónde tocar cada cosa
 | Quiero… | Archivo |

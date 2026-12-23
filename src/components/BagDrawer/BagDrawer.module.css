@@ -21,9 +21,21 @@
 .ck{display:grid;gap:14px;padding:6px 0 18px}
 .back{justify-self:start;text-decoration:underline;min-height:32px}
 .ckt{font-size:30px;line-height:1;margin:0}
-.fld{display:grid;gap:4px}
-.fld input{height:44px;border:1px solid var(--line);background:#fff;padding:0 12px;font:16px Archivo,"Helvetica Neue",Arial,sans-serif;border-radius:0;color:var(--ink)}
-.fld input:focus{border-color:var(--ink);outline:none}
+.ckt:focus{outline:none}
+.sec{margin:8px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px;font-weight:700}
+.two{display:grid;align-items:end;grid-template-columns:1fr 1fr;gap:12px}
+.rv{display:grid;gap:8px;margin:0;font-size:14px}
+.rv div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px}
+.rv dd{margin:0;overflow-wrap:anywhere}
+.nt{margin:0;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+.fld{display:grid;gap:4px;min-width:0}
+.fld textarea{min-height:120px;padding:10px 12px;resize:vertical;line-height:1.4}
+.fld input{height:44px;padding:0 12px}
+.fld select{height:44px;padding:0 8px}
+.fld select:disabled{opacity:.55}
+.fld input,.fld select,.fld textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);background:#fff;font:16px Archivo,"Helvetica Neue",Arial,sans-serif;border-radius:0;color:var(--ink)}
+.fld input[aria-invalid=true],.fld select[aria-invalid=true]{border-color:var(--red)}
+.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--ink);outline:none}
 .err{color:var(--red);font-size:12px;min-height:1.2em}
 .fs{border:0;padding:0;margin:0;display:grid;gap:6px}
 .fs legend{padding:0;margin-bottom:4px}

@@ -107,12 +107,12 @@ test('9 · clic en el hueco a la derecha del panel del detalle lo cierra', async
   await expect(page.locator('#detail')).toBeHidden({ timeout: 3000 });
 });
 
-test('10 · perchero: solo prendas con video; al abrir, foto y luego reel con características (sin talla, color ni precio)', async ({ page }) => {
+test('10 · Reel Closet: una prenda por producto con video; al abrir, foto y luego reel con características (sin talla, color ni precio)', async ({ page }) => {
   await page.goto('/');
   const items = page.locator('#perchero button[data-id]');
-  await expect(items).toHaveCount(3);                                   // solo el Conjunto Bordado tiene video
-  for (const id of await items.evaluateAll(els => els.map(e => e.getAttribute('data-id')))) expect(id).toMatch(/^bordado-/);
-  await page.locator('#perchero button[data-id="bordado-rosa"]').click();
+  await expect(items).toHaveCount(1);                                   // solo el Conjunto Bordado tiene video; cuelga un color
+  await expect(items).toHaveAttribute('data-id', /^bordado-/);
+  await items.click();
   const reel = page.getByRole('dialog', { name: 'Conjunto Bordado' });
   await expect(reel).toBeVisible();
   await expect(reel.locator('img')).toBeVisible();                     // primero la foto
@@ -124,5 +124,58 @@ test('10 · perchero: solo prendas con video; al abrir, foto y luego reel con ca
   expect(await reel.locator('video').evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(reel).toBeHidden({ timeout: 3000 });
-  await expect(page.locator('#perchero button[data-id="bordado-rosa"]')).toBeFocused();
+  await expect(items).toBeFocused();
+});
+
+test('11 · formulario del pedido: valida, permite revisar y editar, confirma y genera el PDF', async ({ page }, info) => {
+  await page.goto('/');
+  await addPanel(page).click();
+  await expect(page.locator('#bagbtn')).toHaveAccessibleName('Abrir bolsa, 1 prenda', { timeout: 4000 });
+  await page.locator('#bagbtn').click();
+  const d = page.locator('#drawer');
+  await d.getByRole('button', { name: 'Ir a pagar' }).click();
+  await d.getByRole('button', { name: 'Revisar mis datos' }).click();
+  await expect(d).toContainText('El DNI debe tener 8 dígitos.');
+  await expect(d.getByLabel('Nombre y apellidos')).toBeFocused();
+  await d.getByLabel('Nombre y apellidos').fill('María Ñahui Paz');
+  await d.getByLabel('DNI').fill('01234567');
+  await d.getByLabel('Número de celular').fill('+51 987 654 321');
+  await expect(d.getByLabel('Número de celular')).toHaveValue('987654321');
+  await expect(d.getByText(/Recojo en tienda|Tarjeta|Contraentrega/)).toHaveCount(0);
+  await expect(d.getByLabel('Provincia')).toBeDisabled();
+  await d.getByLabel('Departamento').selectOption('Callao');
+  await expect(d.getByLabel('Provincia')).toHaveValue('Callao');           // única opción
+  await expect(d).toContainText('S/ 159');
+  await d.getByLabel('Departamento').selectOption('Cusco');
+  await expect(d.getByLabel('Distrito')).toBeDisabled();                   // se vacía al cambiar
+  await d.getByLabel('Provincia').selectOption('Cusco');
+  await d.getByLabel('Distrito').selectOption('Wanchaq');
+  await expect(d).toContainText('S/ 167');
+  await expect(d.getByLabel('Dirección de envío')).toBeVisible();
+  await d.getByRole('radio', { name: 'Agencia Shalom' }).check();
+  await expect(d.getByLabel('Dirección de envío')).toHaveCount(0);
+  await d.getByRole('button', { name: 'Revisar mis datos' }).click();
+  await expect(d.getByLabel('Agencia Shalom más cercana')).toBeFocused();   // falta la agencia
+  await d.getByLabel('Agencia Shalom más cercana').fill('Shalom Wanchaq');
+  await d.getByLabel('Indicaciones u observaciones adicionales').fill('Llamar antes de la entrega 💕\nLo recoge mi hermana');
+  await page.screenshot({ path: info.outputPath('formulario.png') });
+  await d.getByRole('button', { name: 'Revisar mis datos' }).click();
+  await expect(d).toContainText('Shalom Wanchaq');
+  await d.getByRole('button', { name: '← Editar mis datos' }).click();
+  await expect(d.getByLabel('DNI')).toHaveValue('01234567');
+  await d.getByRole('button', { name: 'Revisar mis datos' }).click();
+  await expect(d.getByText('Revisa tus datos')).toBeFocused();
+  await page.screenshot({ path: info.outputPath('revision.png') });
+  await d.getByRole('button', { name: 'CONFIRMAR DATOS DE MI PEDIDO' }).click();
+  const r = page.getByRole('dialog', { name: '¡Gracias por comprar en BELVE! ♡' });
+  await expect(r).toContainText('Hemos recibido tus datos correctamente.');
+  await expect(r.getByRole('article')).toContainText('01234567');
+  await expect(r.getByRole('article')).toContainText('Shalom Wanchaq');
+  await expect(r.getByRole('article')).toContainText('Lo recoge mi hermana');
+  await page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: () => false }); });
+  await r.getByRole('button', { name: 'Enviar por WhatsApp' }).click({ timeout: 15000 });
+  const [dl] = await Promise.all([page.waitForEvent('download'), r.getByRole('button', { name: /Guardar la nota en PDF/ }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^Pedido-BLV-.*\.pdf$/);
+  await dl.saveAs(info.outputPath('nota.pdf'));
+  await page.screenshot({ path: info.outputPath('gracias.png') });
 });
