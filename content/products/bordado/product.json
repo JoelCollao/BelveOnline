@@ -4,12 +4,10 @@
   "category": "Conjuntos",
   "tagline": "Blusa off-shoulder · pantalón ancho",
   "description": "Blusa de hombro caído y pantalón ancho con cintura elástica y bolsillos, con bordado floral en contraste.",
-  "price": 179,
+  "price": 130,
+  "discount": 40,
   "sizes": [
-    "S",
-    "M",
-    "L",
-    "XL"
+    "Estándar"
   ],
   "pieces": "Dos piezas",
   "features": [

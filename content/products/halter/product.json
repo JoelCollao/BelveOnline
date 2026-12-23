@@ -7,10 +7,7 @@
   "price": 120,
   "discount": 20,
   "sizes": [
-    "S",
-    "M",
-    "L",
-    "XL"
+    "Estándar"
   ],
   "pieces": "Una pieza",
   "features": [
