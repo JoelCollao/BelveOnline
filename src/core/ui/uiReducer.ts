@@ -1,6 +1,6 @@
 import type { VariantId } from '../domain/types';
 /** origin: de dónde se abrió el detalle (para el FLIP de vuelta). srcId no cambia aunque se cambie de color dentro del detalle. */
-export interface DetailState { id: VariantId; srcId: VariantId; origin: 'rail' | 'stage' | 'direct'; phase: 'open' | 'closing' }
+export interface DetailState { id: VariantId; srcId: VariantId; origin: 'rail' | 'stage' | 'grid' | 'direct'; phase: 'open' | 'closing' }
 export interface UiState { drawerOpen: boolean; menuOpen: boolean; detail: DetailState | null; detailBusy: boolean }
 export type UiAction =
   | { type: 'ui/openDrawer' } | { type: 'ui/closeDrawer' }

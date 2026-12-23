@@ -7,7 +7,7 @@ La versión anterior, con modelos dibujadas en SVG, está archivada en `../belve
 ## Subir fotos (lo más común)
 ```
 content/products/<producto>/            p. ej. halter
-   product.json                         nombre, precio, descuento, tallas, "features" (características del modal del perchero)
+   product.json                         nombre, precio, tallas, "features" (características del modal del perchero)
    video.mp4 + poster.jpg               reel del producto: SOLO las prendas con video aparecen en el perchero
    <color>/                             p. ej. burdeos  →  look "halter-burdeos"
       color.json                        nombre del color, hex de la muestra, order (posición)

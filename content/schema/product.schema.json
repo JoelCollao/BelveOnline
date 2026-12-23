@@ -18,7 +18,13 @@
       "type": "string"
     },
     "category": {
-      "type": "string"
+      "type": "string",
+      "enum": [
+        "Enterizos",
+        "Vestidos",
+        "Conjuntos de short",
+        "Conjuntos de pantalón"
+      ]
     },
     "tagline": {
       "type": "string"
@@ -30,13 +36,7 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "multipleOf": 0.01,
-      "description": "En soles, antes del descuento"
-    },
-    "discount": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 99,
-      "description": "Descuento en % sobre price. La app calcula el precio final. Sin descuento: no ponerlo"
+      "description": "Precio actual en soles"
     },
     "sizes": {
       "type": "array",
@@ -68,6 +68,17 @@
         "type": "string"
       },
       "description": "Características que se muestran junto al video del perchero"
+    },
+    "compareAt": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "multipleOf": 0.01,
+      "description": "Precio anterior en soles (se muestra tachado si es mayor que price)"
+    },
+    "soldOut": {
+      "type": "boolean",
+      "default": false,
+      "description": "true = AGOTADO en todos sus colores"
     }
   },
   "additionalProperties": false

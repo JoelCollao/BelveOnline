@@ -11,8 +11,7 @@ export interface Video { mp4: string; poster: string }
 
 export interface Product {
   id: ProductId; name: string; category: string; tagline: string; description: string;
-  price: Money;                            // precio final, el que se cobra
-  listPrice?: Money; discount?: number;    // solo con descuento: precio antiguo y % (entero)
+  price: Money; compareAt?: Money;           // compareAt: precio anterior (se muestra tachado)
   sizes: string[]; defaultSize: string;
   pieces: string;                          // "Una pieza", "Dos piezas"
   features: string[];                      // características (modal del perchero). Por defecto: partes del tagline
@@ -24,6 +23,7 @@ export interface Variant {
   photos: Photo[];                         // fotos originales: perchero, detalle y bolsa
   looks: Photo[];                          // fotos de look con fondo blanco: desfile y panel (= photos si no hay)
   video?: Video;
+  soldOut?: boolean;                       // AGOTADO: se sigue mostrando pero no se puede añadir a la bolsa
 }
 
 export interface Catalog { products: Record<ProductId, Product>; variants: Variant[] }  // variants en orden de desfile

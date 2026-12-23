@@ -31,7 +31,7 @@ export function Hero() {
       <h1 className="vh">{BRAND.h1}</h1>
       <Stage />
       <LookPanel />
-      <a href="#perchero" className={`${s.cue} lab`}>Baja al Reel Closet ↓</a>
+      <a href="#catalogo" className={`${s.cue} lab`}>Ver el catálogo ↓</a>
     </section>
   );
 }

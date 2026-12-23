@@ -4,9 +4,10 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import sharp from 'sharp';
 import type { Catalog, Photo, Product, Variant, Video, HexColor } from '../../src/core/domain/types';
-import { lessPercent, soles } from '../../src/core/domain/money';
+import { soles } from '../../src/core/domain/money';
 import { DEFAULT_SIZES, defaultSizeOf } from '../../src/core/domain/sizes';
 import { validateCatalog } from '../../src/core/domain/catalogRules';
+import { CATEGORY_NAMES } from '../../src/core/domain/categories';
 
 export const ROOT = path.resolve(import.meta.dirname, '../..');
 /* CONTENT_DIR permite construir con el catálogo fijo de los tests visuales (e2e/fixture-content) */
@@ -87,12 +88,14 @@ export async function readContent(opts: { write?: boolean } = {}): Promise<Resul
     try { j = readJson(path.join(pdir, 'product.json')); } catch { E('E-01', pid, 'falta product.json o no es JSON válido'); continue; }
     for (const k of ['name', 'category', 'tagline', 'description', 'pieces']) if (typeof j[k] !== 'string' || !j[k].trim()) E('E-02', pid, `falta "${k}" o no es texto`);
     if (typeof j.price !== 'number' || j.price <= 0 || Math.round(j.price * 100) !== j.price * 100) E('E-05', pid, 'price debe ser > 0 y con máx. 2 decimales');
-    if (j.discount !== undefined && (!Number.isInteger(j.discount) || j.discount < 1 || j.discount > 99)) E('E-05', pid, 'discount debe ser un entero de 1 a 99 (en %)');
+    if (typeof j.category === 'string' && !CATEGORY_NAMES.includes(j.category)) E('E-14', pid, `category "${j.category}" no existe; usa una de: ${CATEGORY_NAMES.join(', ')}`);
+    if (j.compareAt !== undefined && (typeof j.compareAt !== 'number' || j.compareAt <= 0 || Math.round(j.compareAt * 100) !== j.compareAt * 100)) E('E-05', pid, 'compareAt (precio anterior) debe ser > 0 y con máx. 2 decimales');
+    else if (typeof j.compareAt === 'number' && typeof j.price === 'number' && j.compareAt <= j.price) W('W-06', pid, `compareAt (${j.compareAt}) no es mayor que price (${j.price}): no se muestra descuento`);
+    for (const [k, o] of [['soldOut', j.soldOut]] as const) if (o !== undefined && typeof o !== 'boolean') E('E-02', pid, `${k} debe ser true o false`);
     const sizes: string[] = j.sizes ?? DEFAULT_SIZES;
     if (!Array.isArray(sizes) || !sizes.length) E('E-06', pid, 'sizes vacías');
     if (j.published === false) continue;
-    const list = soles(j.price ?? 0);
-    products[pid] = { id: pid, name: j.name, category: j.category, tagline: j.tagline, description: j.description, price: j.discount ? lessPercent(list, j.discount) : list, ...(j.discount ? { listPrice: list, discount: j.discount } : {}), sizes, defaultSize: j.defaultSize ?? defaultSizeOf(sizes), pieces: j.pieces,
+    products[pid] = { id: pid, name: j.name, category: j.category, tagline: j.tagline, description: j.description, price: soles(j.price ?? 0), ...(typeof j.compareAt === 'number' && { compareAt: soles(j.compareAt) }), sizes, defaultSize: j.defaultSize ?? defaultSizeOf(sizes), pieces: j.pieces,
       features: Array.isArray(j.features) && j.features.length ? j.features : String(j.tagline ?? "").split("·").map((s: string) => s.trim()).filter(Boolean) };
     if (j.features !== undefined && (!Array.isArray(j.features) || j.features.some((x: unknown) => typeof x !== "string"))) E("E-02", pid, "features debe ser una lista de textos");
 
@@ -145,6 +148,8 @@ export async function readContent(opts: { write?: boolean } = {}): Promise<Resul
       const looks = fs.existsSync(ldir) ? await photosIn(ldir, where + '/look', 'look-', 'look', true) : [];
       const v: Variant = { id, productId: pid, colorName: c.name, hex: c.hex as HexColor, order: c.order, photos, looks: looks.length ? looks : photos };
       const vv = (await video(vdir, id)) ?? pvideo; if (vv) v.video = vv;
+      if (c.soldOut !== undefined && typeof c.soldOut !== 'boolean') E('E-02', where, 'soldOut debe ser true o false');
+      if (j.soldOut === true || c.soldOut === true) v.soldOut = true;
       if (c.published !== false) variants.push(v);
     }
   }

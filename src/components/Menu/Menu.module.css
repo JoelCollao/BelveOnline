@@ -6,3 +6,6 @@
 .mlinks a,.mlinks button{font-size:clamp(56px,10vw,120px);line-height:.95;font-stretch:62%;font-weight:700;letter-spacing:-.02em;transition:color .2s}
 .mlinks a:hover,.mlinks button:hover{color:var(--red)}
 .minfo{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--mute)}
+.mcats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:22px}
+.mcats a{font-size:15px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line);transition:color .2s}
+.mcats a:hover{color:var(--red)}

@@ -30,13 +30,7 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "multipleOf": 0.01,
-      "description": "En soles, antes del descuento"
-    },
-    "discount": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 99,
-      "description": "Descuento en % sobre price. La app calcula el precio final. Sin descuento: no ponerlo"
+      "description": "En soles"
     },
     "sizes": {
       "type": "array",

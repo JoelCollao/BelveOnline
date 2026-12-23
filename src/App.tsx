@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { SvgDefs } from './components/SvgDefs/SvgDefs';
 import { Header } from './components/Header/Header';
 import { Hero } from './components/Runway/Hero';
+import { CatalogSection } from './components/Catalog/CatalogSection';
 import { RailSection } from './components/Rail/RailSection';
 import { DetailDialog } from './components/Detail/DetailDialog';
 import { ReelDialog } from './components/Reel/ReelDialog';
@@ -25,7 +26,7 @@ export default function App() {
     <>
       <SvgDefs />
       <Header />
-      <main><Hero /><RailSection /></main>
+      <main><Hero /><CatalogSection /><RailSection /></main>
       <DetailDialog />
       <ReelDialog />
       <FlyingBag />

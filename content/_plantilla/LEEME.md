@@ -2,7 +2,7 @@
 
 ```
 content/products/<producto>/            ← p. ej. halter
-   product.json                         nombre, precio, descuento, tallas…
+   product.json                         nombre, precio, tallas…
    video.mp4 + poster.jpg               opcional: video "Ver en movimiento" para todos sus colores
    <color>/                             ← p. ej. burdeos  (id del look: halter-burdeos)
       color.json                        nombre del color, hex de la muestra, order
@@ -20,6 +20,16 @@ content/products/<producto>/            ← p. ej. halter
 - No repitas números: `01.jpg` y `01.png` en la misma carpeta da error.
 - `npm run content` (o `npm run dev`) genera solo los dos tamaños WebP y actualiza la página.
 - Producto nuevo: copia `_plantilla/producto` a `products/<id>`; color nuevo: copia `color/` dentro del producto.
-- Descuento: `"price"` es el precio antiguo y `"discount": 20` el porcentaje; la página calcula el precio final (el que se cobra) y tacha el antiguo.
-  Sin descuento: borra la línea `"discount"`.
 - Ocultar sin borrar: `"published": false` en `product.json` o `color.json`.
+
+## Categorías, precios y agotados
+
+- `"category"` en `product.json` debe ser **una** de estas (si no, `npm run content` da error E-14):
+  `Enterizos` · `Vestidos` · `Conjuntos de short` · `Conjuntos de pantalón`.
+- `"price"`: precio **actual**. `"compareAt"`: precio **anterior** (opcional). Si `compareAt` es mayor que `price`,
+  se muestra tachado junto al actual y el % de descuento.
+  ```json
+  "price": 129, "compareAt": 179
+  ```
+- Agotado: `"soldOut": true` en `product.json` (todos los colores) o en `color.json` (solo ese color).
+  La prenda sigue en el catálogo con la etiqueta roja **AGOTADO** y no se puede añadir a la bolsa.
