@@ -159,6 +159,10 @@ test('11 · formulario del pedido: valida, permite revisar y editar, confirma y 
   await d.getByRole('button', { name: 'Revisar mis datos' }).click();
   await expect(d.getByLabel('Agencia Shalom más cercana')).toBeFocused();   // falta la agencia
   await d.getByLabel('Agencia Shalom más cercana').fill('Shalom Wanchaq');
+  await d.getByRole('button', { name: 'Revisar mis datos' }).click();
+  await expect(d.getByRole('checkbox', { name: /aviso de privacidad/ })).toBeFocused();   // falta aceptar
+  await expect(d).toContainText('debes aceptar el aviso de privacidad');
+  await d.getByRole('checkbox', { name: /aviso de privacidad/ }).check();
   await d.getByLabel('Indicaciones u observaciones adicionales').fill('Llamar antes de la entrega 💕\nLo recoge mi hermana');
   await page.screenshot({ path: info.outputPath('formulario.png') });
   await d.getByRole('button', { name: 'Revisar mis datos' }).click();
@@ -201,6 +205,7 @@ test('12 · si el pedido no se puede registrar, la nota lo avisa y WhatsApp sigu
   await d.getByLabel('Provincia').selectOption('Lima');
   await d.getByLabel('Distrito').selectOption('Miraflores');
   await d.getByLabel('Dirección de envío').fill('Av. Larco 100');
+  await d.getByRole('checkbox', { name: /aviso de privacidad/ }).check();
   await d.getByRole('button', { name: 'Revisar mis datos' }).click();
   await d.getByRole('button', { name: 'CONFIRMAR DATOS DE MI PEDIDO' }).click();
   const r = page.getByRole('dialog', { name: '¡Gracias por comprar en BELVE! ♡' });
@@ -208,4 +213,14 @@ test('12 · si el pedido no se puede registrar, la nota lo avisa y WhatsApp sigu
   await expect(r).not.toContainText('Hemos recibido tus datos correctamente.');
   expect(tries).toBe(2);
   await expect(r.getByRole('button', { name: 'Enviar por WhatsApp' })).toBeEnabled({ timeout: 15000 });
+});
+
+test('16 · el aviso de privacidad se abre desde el pie y muestra el correo de contacto', async ({ page }, info) => {
+  await page.goto('/');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Aviso de privacidad' }).click();
+  await expect(page).toHaveURL(/\/privacidad$/);
+  await expect(page.getByRole('heading', { name: 'Aviso de privacidad' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'santosanccobelen@gmail.com' }).first()).toHaveAttribute('href', 'mailto:santosanccobelen@gmail.com');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('privacidad.png'), fullPage: true });
 });

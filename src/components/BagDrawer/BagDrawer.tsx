@@ -8,7 +8,7 @@ import { useDispatch } from '../../adapters/react/useDispatch';
 import { createFocusTrap } from '../../behaviors/focusTrap';
 import { reducedMotion } from '../../behaviors/media';
 import {
-  DELIVERY, EMPTY_FORM, FORM_FIELDS, LINE_MAX, NOTES_MAX, PAY, SHIP, STORE_WA, deliveryRows, fmtPhone, fmtWA, makeOrder, orderDetails, randomCode, shipOf, typeDni, typePhone, validateForm,
+  DELIVERY, EMPTY_FORM, FORM_FIELDS, LINE_MAX, NOTES_MAX, PAY, PRIVACY_VERSION, SHIP, STORE_WA, deliveryRows, fmtPhone, fmtWA, makeOrder, orderDetails, randomCode, shipOf, typeDni, typePhone, validateForm,
   type CheckoutForm, type DeliveryKey, type FormField, type Order, type PayKey,
 } from '../../core/checkout/order';
 import { orderRequest } from '../../core/checkout/orderRequest';
@@ -153,6 +153,13 @@ export function BagDrawer() {
                 <div className={s.opts}>{(Object.keys(PAY) as PayKey[]).map(k => (
                   <label key={k}><input type="radio" name="pay" value={k} checked={ck.pay === k} onChange={() => set({ pay: k })} /><span>{PAY[k]}</span></label>))}</div>
               </fieldset>
+              <div className={s.fld}>
+                <label className={s.agree}>
+                  <input id="ckprivacy" type="checkbox" required checked={!!ck.privacy} aria-describedby="e-privacy" aria-invalid={!!errs.privacy} onChange={e => set({ privacy: e.target.checked ? PRIVACY_VERSION : '' })} />
+                  <span className="sm">Acepto que BELVÉ use mis datos para gestionar este pedido, según el <a href="/privacidad" target="_blank" rel="noopener">aviso de privacidad</a>.</span>
+                </label>
+                <span className={s.err} id="e-privacy" aria-live="polite">{errs.privacy}</span>
+              </div>
               <p className="xs mute">Tu pedido se envía por WhatsApp a BELVÉ ({fmtWA(STORE_WA)}) y allí coordinamos el pago.</p>
             </form>
           ) : step === 'review' && lines.length ? (

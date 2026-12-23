@@ -19,13 +19,16 @@ export const STORE_WA = '51980701556';
 export const fmtWA = (d: string) => `+51 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}`;
 export const fmt2 = (n: number) => 'S/ ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** Aviso de privacidad vigente (/privacidad). El formulario guarda la versión aceptada; vacío = sin aceptar. */
+export const PRIVACY_VERSION = '2026-12';
+
 export interface OrderItem { sku: string; name: string; color: string; size: string; qty: number; unit: number; amount: number; photo: string }
 /** Lo que la clienta escribe en el formulario, tal cual. */
 export interface CheckoutForm {
   name: string; dni: string; phone: string; delivery: DeliveryKey;
-  dep: string; prov: string; dist: string; address: string; agency: string; notes: string; pay: PayKey;
+  dep: string; prov: string; dist: string; address: string; agency: string; notes: string; pay: PayKey; privacy: string;
 }
-export const EMPTY_FORM: CheckoutForm = { name: '', dni: '', phone: '', delivery: 'domicilio', dep: '', prov: '', dist: '', address: '', agency: '', notes: '', pay: 'yape' };
+export const EMPTY_FORM: CheckoutForm = { name: '', dni: '', phone: '', delivery: 'domicilio', dep: '', prov: '', dist: '', address: '', agency: '', notes: '', pay: 'yape', privacy: '' };
 
 /** Datos ya limpios que viajan con el pedido. */
 export interface OrderDetails {
@@ -53,7 +56,7 @@ export const typeDni = (x: string) => x.replace(/\D/g, '').slice(0, 8);
 export const typePhone = (x: string) => { const d = x.replace(/\D/g, ''); return (d.length === 11 && d.startsWith('51') ? d.slice(2) : d).slice(0, 9); };
 
 /* En el orden en que aparecen en pantalla: el foco va al primero con error. */
-export const FORM_FIELDS = ['name', 'dni', 'phone', 'dep', 'prov', 'dist', 'address', 'agency'] as const;
+export const FORM_FIELDS = ['name', 'dni', 'phone', 'dep', 'prov', 'dist', 'address', 'agency', 'privacy'] as const;
 export type FormField = typeof FORM_FIELDS[number];
 export function validateForm(f: CheckoutForm): Partial<Record<FormField, string>> {
   const e: Partial<Record<FormField, string>> = {};
@@ -65,6 +68,7 @@ export function validateForm(f: CheckoutForm): Partial<Record<FormField, string>
   if (!districtsOf(f.dep, f.prov).includes(f.dist)) e.dist = 'Selecciona el distrito.';
   if (f.delivery === 'domicilio' && cleanLine(f.address).length < 5) e.address = 'Escribe la dirección completa.';
   if (f.delivery === 'shalom' && cleanLine(f.agency).length < 3) e.agency = 'Indica la agencia Shalom donde recogerás tu pedido.';
+  if (f.privacy !== PRIVACY_VERSION) e.privacy = 'Para registrar tu pedido debes aceptar el aviso de privacidad.';
   return e;
 }
 

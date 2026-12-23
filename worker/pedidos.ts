@@ -45,11 +45,11 @@ export async function postPedido(req: Request, env: Env, catalog: Catalog): Prom
         ON CONFLICT (dni) DO UPDATE SET nombre = excluded.nombre, celular = excluded.celular, actualizado_en = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`)
         .bind(o.dni, o.name, o.phone),
       env.DB.prepare(`INSERT INTO pedidos (numero, codigo_control, cliente_id, nombre, celular, entrega, departamento, provincia, distrito,
-          direccion, agencia_shalom, indicaciones, subtotal, costo_envio, total, metodo_pago, observaciones)
-        VALUES (?1, ?2, (SELECT id FROM clientes WHERE dni = ?3), ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)`)
+          direccion, agencia_shalom, indicaciones, subtotal, costo_envio, total, metodo_pago, observaciones, privacidad)
+        VALUES (?1, ?2, (SELECT id FROM clientes WHERE dni = ?3), ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)`)
         .bind(o.no, o.check, o.dni, o.name, o.phone, d.type, d.dep, d.prov, d.dist,
           d.type === 'domicilio' ? d.place : null, d.type === 'shalom' ? d.place : null, o.notes,
-          cents(o.sub), cents(o.ship.price), cents(o.total), form.pay, aviso),
+          cents(o.sub), cents(o.ship.price), cents(o.total), form.pay, aviso, form.privacy),
       ...o.items.map(i => env.DB.prepare(`INSERT INTO pedido_items (pedido_id, sku, prenda, color, talla, cantidad, precio_unitario)
         VALUES ((SELECT id FROM pedidos WHERE numero = ?1), ?2, ?3, ?4, ?5, ?6, ?7)`)
         .bind(o.no, i.sku, i.name, i.color, i.size, i.qty, cents(i.unit))),

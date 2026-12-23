@@ -1,7 +1,7 @@
 /* POST /api/pedidos sobre el esquema real (migrations/) con el SQLite de Node haciendo de D1. */
 import fs from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { EMPTY_FORM, makeOrder, type CheckoutForm } from '../core/checkout/order';
+import { EMPTY_FORM, PRIVACY_VERSION, makeOrder, type CheckoutForm } from '../core/checkout/order';
 import { orderRequest } from '../core/checkout/orderRequest';
 import type { BagLine, Catalog } from '../core/domain/types';
 import { postPedido, type Env } from '../../worker/pedidos';
@@ -14,7 +14,7 @@ const cat = {
   products: { halter: { id: 'halter', name: 'Halter', price: { amount: 12990, currency: 'PEN' }, sizes: ['S', 'M'] } },
   variants: ['burdeos', 'oliva'].map((c, i) => ({ id: 'halter-' + c, productId: 'halter', colorName: c, hex: '#700', order: i, photos: [{ small: '/a.webp' }], looks: [] })),
 } as unknown as Catalog;
-const form: CheckoutForm = { ...EMPTY_FORM, name: 'Ana Paz', dni: '01234567', phone: '987654321', dep: 'Lima', prov: 'Lima', dist: 'Miraflores', address: 'Av. Larco 100', notes: 'Llamar antes' };
+const form: CheckoutForm = { ...EMPTY_FORM, name: 'Ana Paz', dni: '01234567', phone: '987654321', dep: 'Lima', prov: 'Lima', dist: 'Miraflores', address: 'Av. Larco 100', notes: 'Llamar antes', privacy: PRIVACY_VERSION };
 const lines: BagLine[] = [{ variantId: 'halter-burdeos', size: 'M', qty: 2 }, { variantId: 'halter-oliva', size: 'S', qty: 1 }];
 const request = (code = 'ABCDEF', f = form) => orderRequest(makeOrder(lines, cat, { ...f, code, date: new Date(2026, 11, 23) }), f, lines);
 
@@ -38,7 +38,7 @@ describe('POST /api/pedidos', () => {
     expect(row('SELECT * FROM vista_pedidos')).toMatchObject({
       numero: 'BLV-261223-ABCDEF', codigo_control: makeOrder(lines, cat, { ...form, code: 'ABCDEF', date: new Date(2026, 11, 23) }).check,
       dni: '01234567', nombre: 'Ana Paz', direccion: 'Av. Larco 100', agencia_shalom: null, indicaciones: 'Llamar antes', observaciones: '',
-      subtotal: 38970, costo_envio: 1000, total: 39970, cantidad_prendas: 3, estado_pago: 'pendiente', estado_pedido: 'por_preparar',
+      subtotal: 38970, costo_envio: 1000, total: 39970, cantidad_prendas: 3, estado_pago: 'pendiente', estado_pedido: 'por_preparar', privacidad: PRIVACY_VERSION,
     });
     expect(row("SELECT prenda, color, talla, cantidad, precio_unitario FROM pedido_items WHERE sku = 'halter-burdeos'"))
       .toEqual({ prenda: 'Halter', color: 'burdeos', talla: 'M', cantidad: 2, precio_unitario: 12990 });
@@ -70,7 +70,7 @@ describe('POST /api/pedidos', () => {
     const r = request();
     const bad: unknown[] = ['{', 'null', {}, { ...r, no: 'BLV-269999-ABCDEF' }, { ...r, no: 'x' }, { ...r, lines: [] }, { ...r, lines: [null] },
       { ...r, lines: [...r.lines, { id: 'falsa', s: 'M', q: 1 }] }, { ...r, lines: [{ id: 'halter-oliva', s: 'S', q: -1 }] }, { ...r, lines: [{ id: 'halter-oliva', s: 'S', q: 1000 }] },
-      { ...r, form: { ...form, dni: '123' } }, { ...r, form: { ...form, dni: 1234567 } }, { ...r, form: { ...form, pay: 'constructor' } }, { ...r, form: { ...form, dep: 'constructor', prov: 'name', dist: 'Object' } }];
+      { ...r, form: { ...form, dni: '123' } }, { ...r, form: { ...form, privacy: '' } }, { ...r, form: { ...form, privacy: undefined } }, { ...r, form: { ...form, dni: 1234567 } }, { ...r, form: { ...form, pay: 'constructor' } }, { ...r, form: { ...form, dep: 'constructor', prov: 'name', dist: 'Object' } }];
     for (const b of bad) expect(await post(b), JSON.stringify(b)).toBe(400);
     expect(count('clientes')).toBe(0);
   });

@@ -2,6 +2,7 @@
   "name": "belveonline",
   "compatibility_date": "2026-12-01",
   "main": "worker/index.ts",
+  "preview_urls": false,   // una vista previa pública escribiría en la base real
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
@@ -16,5 +17,6 @@
     // intentos de entrar a /admin por IP y minuto
     { "name": "LIMITE_LOGIN", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }
   ],
-  "observability": { "enabled": true }
+  // sin registro de cada petición: las búsquedas del panel llevan nombres y DNI en la URL
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }

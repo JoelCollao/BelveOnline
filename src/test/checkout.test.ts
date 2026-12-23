@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_FORM, PAY, shipOf, checkCode, cleanName, deliveryRows, makeOrder, orderDetails, randomCode, typeDni, typePhone, validName, validateForm, waText, type CheckoutForm } from '../core/checkout/order';
+import { EMPTY_FORM, PAY, PRIVACY_VERSION, shipOf, checkCode, cleanName, deliveryRows, makeOrder, orderDetails, randomCode, typeDni, typePhone, validName, validateForm, waText, type CheckoutForm } from '../core/checkout/order';
 import { DEPARTMENTS, districtsOf, provincesOf } from '../core/domain/ubigeo';
 import type { Catalog } from '../core/domain/types';
 
@@ -8,7 +8,7 @@ const cat = {
   variants: [{ id: 'halter-burdeos', productId: 'halter', colorName: 'Burdeos', hex: '#700', order: 1, photos: [{ small: '/a.webp' }], looks: [] }],
 } as unknown as Catalog;
 
-const form: CheckoutForm = { ...EMPTY_FORM, name: 'Ana Paz', dni: '01234567', phone: '987654321', dep: 'Lima', prov: 'Lima', dist: 'Santiago de Surco', address: 'Av. Primavera 123' };
+const form: CheckoutForm = { ...EMPTY_FORM, name: 'Ana Paz', dni: '01234567', phone: '987654321', dep: 'Lima', prov: 'Lima', dist: 'Santiago de Surco', address: 'Av. Primavera 123', privacy: PRIVACY_VERSION };
 
 describe('checkout', () => {
   it('valida nombres: solo letras', () => {
@@ -36,7 +36,7 @@ describe('checkout', () => {
   });
   it('exige DNI de 8 dígitos, celular de 9 y los datos de envío', () => {
     expect(validateForm(form)).toEqual({});
-    expect(Object.keys(validateForm(EMPTY_FORM))).toEqual(['name', 'dni', 'phone', 'dep', 'prov', 'dist', 'address']);
+    expect(Object.keys(validateForm(EMPTY_FORM))).toEqual(['name', 'dni', 'phone', 'dep', 'prov', 'dist', 'address', 'privacy']);
     expect(validateForm({ ...form, dni: '1234567' }).dni).toBeTruthy();
     expect(validateForm({ ...form, phone: '98765432' }).phone).toBeTruthy();
     expect(typeDni('12.345.678-9')).toBe('12345678');

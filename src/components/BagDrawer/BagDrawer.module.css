@@ -36,6 +36,9 @@
 .fld input,.fld select,.fld textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);background:#fff;font:16px Archivo,"Helvetica Neue",Arial,sans-serif;border-radius:0;color:var(--ink)}
 .fld input[aria-invalid=true],.fld select[aria-invalid=true]{border-color:var(--red)}
 .fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--ink);outline:none}
+.agree{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.fld .agree input{flex:none;width:20px;height:20px;margin:0;padding:0;accent-color:var(--ink)}
+.agree a{text-decoration:underline}
 .err{color:var(--red);font-size:12px;min-height:1.2em}
 .fs{border:0;padding:0;margin:0;display:grid;gap:6px}
 .fs legend{padding:0;margin-bottom:4px}

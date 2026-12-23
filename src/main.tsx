@@ -13,6 +13,9 @@ if (/^\/admin\/?$/.test(location.pathname)) {
   /* el panel va aparte: ni carga el estado de la tienda ni pesa en ella */
   const [{ AdminPage }, { httpAdmin }] = await Promise.all([import('./components/Admin/AdminPage'), import('./adapters/admin/httpAdmin')]);
   root.render(<StrictMode><AdminPage api={httpAdmin} /></StrictMode>);
+} else if (/^\/privacidad\/?$/.test(location.pathname)) {
+  const { PrivacyPage } = await import('./components/Privacy/PrivacyPage');
+  root.render(<StrictMode><PrivacyPage /></StrictMode>);
 } else {
   /* await bootstrap() antes de montar: sin estado de carga ni CLS (SDD §4.6) */
   const { store, catalog, registerOrder } = await bootstrap();
