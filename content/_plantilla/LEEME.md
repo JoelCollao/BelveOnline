@@ -2,7 +2,7 @@
 
 ```
 content/products/<producto>/            ← p. ej. halter
-   product.json                         nombre, precio, tallas…
+   product.json                         nombre, precio, descuento, tallas…
    video.mp4 + poster.jpg               opcional: video "Ver en movimiento" para todos sus colores
    <color>/                             ← p. ej. burdeos  (id del look: halter-burdeos)
       color.json                        nombre del color, hex de la muestra, order
@@ -20,4 +20,6 @@ content/products/<producto>/            ← p. ej. halter
 - No repitas números: `01.jpg` y `01.png` en la misma carpeta da error.
 - `npm run content` (o `npm run dev`) genera solo los dos tamaños WebP y actualiza la página.
 - Producto nuevo: copia `_plantilla/producto` a `products/<id>`; color nuevo: copia `color/` dentro del producto.
+- Descuento: `"price"` es el precio antiguo y `"discount": 20` el porcentaje; la página calcula el precio final (el que se cobra) y tacha el antiguo.
+  Sin descuento: borra la línea `"discount"`.
 - Ocultar sin borrar: `"published": false` en `product.json` o `color.json`.

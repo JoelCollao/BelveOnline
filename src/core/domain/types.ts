@@ -11,7 +11,9 @@ export interface Video { mp4: string; poster: string }
 
 export interface Product {
   id: ProductId; name: string; category: string; tagline: string; description: string;
-  price: Money; sizes: string[]; defaultSize: string;
+  price: Money;                            // precio final, el que se cobra
+  listPrice?: Money; discount?: number;    // solo con descuento: precio antiguo y % (entero)
+  sizes: string[]; defaultSize: string;
   pieces: string;                          // "Una pieza", "Dos piezas"
   features: string[];                      // características (modal del perchero). Por defecto: partes del tagline
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoney, soles } from '../core/domain/money';
+import { formatMoney, lessPercent, soles } from '../core/domain/money';
 import { defaultSizeOf } from '../core/domain/sizes';
 import { siblings } from '../core/domain/types';
 import { bagReducer, initialBag, MAX_QTY } from '../core/bag/bagReducer';
@@ -11,6 +11,11 @@ import { validateCatalog } from '../core/domain/catalogRules';
 import { cat } from './fixture';
 
 describe('dinero y tallas', () => {
+  it('lessPercent: descuento en %, al céntimo', () => {
+    expect(lessPercent(soles(120), 20).amount).toBe(9600);
+    expect(lessPercent(soles(75), 35).amount).toBe(4875);
+    expect(lessPercent(soles(9.99), 33).amount).toBe(669);
+  });
   it('formatMoney', () => {
     expect(formatMoney({ amount: 14900, currency: 'PEN' })).toBe('S/ 149');
     expect(formatMoney({ amount: 129050, currency: 'PEN' })).toBe('S/ 1,290.50');

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import s from './LookPanel.module.css';
 import { Clip, Print } from '../Print/Print';
-import { DemoTag, Sizes, SwatchLabel, Swatches } from '../Options/Options';
+import { DemoTag, Discount, Sizes, SwatchLabel, Swatches } from '../Options/Options';
 import { formatMoney } from '../../core/domain/money';
 import { siblings } from '../../core/domain/types';
 import { qtyInBag } from '../../core/bag/selectors';
@@ -79,7 +79,7 @@ export function LookPanel() {
         </div>
         <div className={s.pmeta}>
           <div className={s.prow2}>
-            <p><span className={s.pprice}>{formatMoney(p.price)}</span> <DemoTag /></p>
+            <p><span className={s.pprice}>{formatMoney(p.price)}</span><Discount p={p} /> <DemoTag /></p>
             <button className={`lab ${s.dlink}`} onClick={() => dispatch({ type: 'ui/openDetail', id: v.id, origin: 'stage' })}>Ver detalle →</button>
           </div>
           <Swatches variants={sib} current={v.id} onPick={x => dispatch({ type: 'runway/setLook', index: idxOf(x.id) })} extra={<SwatchLabel>{v.colorName}</SwatchLabel>} />

@@ -4,7 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import sharp from 'sharp';
 import type { Catalog, Photo, Product, Variant, Video, HexColor } from '../../src/core/domain/types';
-import { soles } from '../../src/core/domain/money';
+import { lessPercent, soles } from '../../src/core/domain/money';
 import { DEFAULT_SIZES, defaultSizeOf } from '../../src/core/domain/sizes';
 import { validateCatalog } from '../../src/core/domain/catalogRules';
 
@@ -87,10 +87,12 @@ export async function readContent(opts: { write?: boolean } = {}): Promise<Resul
     try { j = readJson(path.join(pdir, 'product.json')); } catch { E('E-01', pid, 'falta product.json o no es JSON válido'); continue; }
     for (const k of ['name', 'category', 'tagline', 'description', 'pieces']) if (typeof j[k] !== 'string' || !j[k].trim()) E('E-02', pid, `falta "${k}" o no es texto`);
     if (typeof j.price !== 'number' || j.price <= 0 || Math.round(j.price * 100) !== j.price * 100) E('E-05', pid, 'price debe ser > 0 y con máx. 2 decimales');
+    if (j.discount !== undefined && (!Number.isInteger(j.discount) || j.discount < 1 || j.discount > 99)) E('E-05', pid, 'discount debe ser un entero de 1 a 99 (en %)');
     const sizes: string[] = j.sizes ?? DEFAULT_SIZES;
     if (!Array.isArray(sizes) || !sizes.length) E('E-06', pid, 'sizes vacías');
     if (j.published === false) continue;
-    products[pid] = { id: pid, name: j.name, category: j.category, tagline: j.tagline, description: j.description, price: soles(j.price ?? 0), sizes, defaultSize: j.defaultSize ?? defaultSizeOf(sizes), pieces: j.pieces,
+    const list = soles(j.price ?? 0);
+    products[pid] = { id: pid, name: j.name, category: j.category, tagline: j.tagline, description: j.description, price: j.discount ? lessPercent(list, j.discount) : list, ...(j.discount ? { listPrice: list, discount: j.discount } : {}), sizes, defaultSize: j.defaultSize ?? defaultSizeOf(sizes), pieces: j.pieces,
       features: Array.isArray(j.features) && j.features.length ? j.features : String(j.tagline ?? "").split("·").map((s: string) => s.trim()).filter(Boolean) };
     if (j.features !== undefined && (!Array.isArray(j.features) || j.features.some((x: unknown) => typeof x !== "string"))) E("E-02", pid, "features debe ser una lista de textos");
 

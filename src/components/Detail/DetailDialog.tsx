@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import s from './Detail.module.css';
-import { DemoTag, Sizes, Swatches, optionStyles } from '../Options/Options';
+import { DemoTag, Discount, Sizes, Swatches, optionStyles } from '../Options/Options';
 import { formatMoney } from '../../core/domain/money';
 import { siblings, variantById } from '../../core/domain/types';
 import { useCatalog } from '../../adapters/react/StoreProvider';
@@ -125,7 +125,7 @@ export function DetailDialog() {
         <p className="lab mute">{p?.category}</p>
         <h2 className={`cond ${s.dname}`} id="dname">{p?.name}</h2>
         <p className="lab mute">{p?.tagline}</p>
-        <p className={s.dprice}><span>{p && formatMoney(p.price)}</span><DemoTag /></p>
+        <p className={s.dprice}><span>{p && formatMoney(p.price)}</span>{p && <Discount p={p} />}<DemoTag /></p>
         <p className={s.ddesc}>{p?.description}</p>
         <div className={s.thumbs}>
           {v?.photos.map((ph, j) => <button key={ph.small} className={s.th + (!video && j === k ? ' ' + s.on : '')} aria-label={`Foto ${j + 1}`} aria-pressed={!video && j === k}

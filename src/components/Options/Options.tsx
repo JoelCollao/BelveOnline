@@ -1,10 +1,15 @@
 import { BRAND } from '../../app/brand';
 import { forwardRef, type CSSProperties, type ReactNode } from 'react';
 import s from './Options.module.css';
-import type { Variant } from '../../core/domain/types';
+import { formatMoney } from '../../core/domain/money';
+import type { Product, Variant } from '../../core/domain/types';
 export { s as optionStyles };
 
 export const DemoTag = () => !BRAND.demo ? null : <span className={`lab mute ${s.demo}`}>precio de ejemplo</span>;
+
+/** Precio antiguo tachado y % de descuento; nada si el producto no tiene descuento */
+export const Discount = ({ p }: { p: Product }) => !p.listPrice ? null
+  : <> <s className={`mute ${s.old}`} aria-label={`Antes ${formatMoney(p.listPrice)}`}>{formatMoney(p.listPrice)}</s> <span className={s.off}>−{p.discount}%</span></>;
 
 export function Swatches({ variants, current, onPick, label, extra }: { variants: Variant[]; current: string; onPick(v: Variant): void; label?: string; extra?: ReactNode }) {
   return (
