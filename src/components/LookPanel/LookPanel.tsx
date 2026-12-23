@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import s from './LookPanel.module.css';
 import { Clip, Print } from '../Print/Print';
-import { DemoTag, Sizes, SwatchLabel, Swatches } from '../Options/Options';
+import { DemoTag, PriceTag, Sizes, SoldOutTag, SwatchLabel, Swatches } from '../Options/Options';
 import { formatMoney } from '../../core/domain/money';
 import { siblings } from '../../core/domain/types';
 import { qtyInBag } from '../../core/bag/selectors';
@@ -37,8 +37,9 @@ export function LookPanel() {
   const inBagN = qtyInBag(lines, v.id);
 
   const add = () => {
-    if (btn.busy) return;
-    const vv = catalog.variants[cur], s0 = sz, kk = photoMap[cur] ?? 0, rm = reducedMotion(), fx = getFlyToBag();
+    const vv = catalog.variants[cur];
+    if (btn.busy || vv.soldOut) return;
+    const s0 = sz, kk = photoMap[cur] ?? 0, rm = reducedMotion(), fx = getFlyToBag();
     const pc = piecesRef.current?.querySelector<HTMLElement>(`[data-k="${kk}"]`) ?? piecesRef.current?.querySelector<HTMLElement>('[data-k]');
     const lr = lrRef.current!.getBoundingClientRect(), x = lr.left + lr.width / 2, bottom = Math.min(innerHeight - 12, lr.top + lr.height * .82);
     setBtn({ busy: true, done: false, label: 'Añadiendo…' });
@@ -79,7 +80,7 @@ export function LookPanel() {
         </div>
         <div className={s.pmeta}>
           <div className={s.prow2}>
-            <p><span className={s.pprice}>{formatMoney(p.price)}</span> <DemoTag /></p>
+            <p className={s.pprice}><PriceTag p={p} />{v.soldOut && <SoldOutTag />} <DemoTag /></p>
             <button className={`lab ${s.dlink}`} onClick={() => dispatch({ type: 'ui/openDetail', id: v.id, origin: 'stage' })}>Ver detalle →</button>
           </div>
           <Swatches variants={sib} current={v.id} onPick={x => dispatch({ type: 'runway/setLook', index: idxOf(x.id) })} extra={<SwatchLabel>{v.colorName}</SwatchLabel>} />
@@ -87,8 +88,8 @@ export function LookPanel() {
           <p className={`lab ${s.inbag}`} aria-live="polite">{inBagN ? `Ya tienes ${inBagN} en tu bolsa` : ''}</p>
         </div>
       </div>
-      <button className={s.complete + (btn.done ? ' ' + s.done : '') + (btn.busy ? ' ' + s.busy : '')} onClick={add}>
-        <span className="lab">{btn.label ?? 'Añadir a la bolsa'}</span>
+      <button className={s.complete + (btn.done ? ' ' + s.done : '') + (btn.busy ? ' ' + s.busy : '') + (v.soldOut ? ' ' + s.soldout : '')} onClick={add} disabled={!!v.soldOut}>
+        <span className="lab">{v.soldOut ? 'Agotado' : btn.label ?? 'Añadir a la bolsa'}</span>
         <span>{btn.total ?? `${formatMoney(p.price)} · Talla ${sz}`}</span>
       </button>
     </aside>

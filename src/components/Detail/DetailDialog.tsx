@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import s from './Detail.module.css';
-import { DemoTag, Sizes, Swatches, optionStyles } from '../Options/Options';
-import { formatMoney } from '../../core/domain/money';
+import { DemoTag, PriceTag, Sizes, SoldOutTag, Swatches, optionStyles } from '../Options/Options';
 import { siblings, variantById } from '../../core/domain/types';
 import { useCatalog } from '../../adapters/react/StoreProvider';
 import { useAppState } from '../../adapters/react/useAppState';
@@ -18,6 +17,7 @@ const BTN0 = { t: 'Añadir a la bolsa', c: 'btn k' };
 /** Nodo del que sale y al que vuelve el FLIP: la foto del perchero o la foto visible del desfile */
 function sourceOf(d: { srcId: string; origin: string }) {
   if (d.origin === 'rail') return getElement(d.srcId)?.querySelector('[data-print]') ?? null;
+  if (d.origin === 'grid') return getElement('grid:' + d.srcId)?.querySelector('[data-print]') ?? null;
   if (d.origin === 'stage') { const f = getElement('stage:' + d.srcId); return f?.querySelector('img[class]') ?? f; }
   return null;
 }
@@ -69,7 +69,7 @@ export function DetailDialog() {
       refs.det.current!.hidden = true; cleanup();
       const el = refs.vid.current; if (el) { el.removeAttribute('src'); el.load(); }
       dispatch({ type: 'ui/detailClosed' });
-      const back = d.origin === 'rail' ? getElement(d.srcId) : d.origin === 'stage' ? getElement('stage:' + d.srcId) : document.getElementById('perchero');
+      const back = d.origin === 'rail' ? getElement(d.srcId) : d.origin === 'grid' ? getElement('grid:' + d.srcId) : d.origin === 'stage' ? getElement('stage:' + d.srcId) : document.getElementById('perchero');
       requestAnimationFrame(() => back?.focus({ preventScroll: true }));   // tras quitar el inert del fondo
     });
     return () => { alive = false; };
@@ -81,7 +81,7 @@ export function DetailDialog() {
   const nextPhoto = (to = k + 1) => { if (!n) return; setVideo(false); setK(((to % n) + n) % n); };
 
   const addToBag = () => {
-    if (!detail || !v || getState().ui.detailBusy) return;
+    if (!detail || !v || v.soldOut || getState().ui.detailBusy) return;
     if (!size) { setSzmsg('· elige una talla'); const el = refs.sizes.current!; el.classList.remove(optionStyles.shake); void el.offsetWidth; el.classList.add(optionStyles.shake); return; }
     dispatch({ type: 'ui/setDetailBusy', busy: true });
     const id = v.id, sz = size, rm = reducedMotion(), wasVideo = video; setBtn({ t: 'Añadiendo…', c: 'btn k busy' });
@@ -125,7 +125,7 @@ export function DetailDialog() {
         <p className="lab mute">{p?.category}</p>
         <h2 className={`cond ${s.dname}`} id="dname">{p?.name}</h2>
         <p className="lab mute">{p?.tagline}</p>
-        <p className={s.dprice}><span>{p && formatMoney(p.price)}</span><DemoTag /></p>
+        <p className={s.dprice}>{p && <PriceTag p={p} />}{v?.soldOut && <SoldOutTag />}<DemoTag /></p>
         <p className={s.ddesc}>{p?.description}</p>
         <div className={s.thumbs}>
           {v?.photos.map((ph, j) => <button key={ph.small} className={s.th + (!video && j === k ? ' ' + s.on : '')} aria-label={`Foto ${j + 1}`} aria-pressed={!video && j === k}
@@ -139,7 +139,7 @@ export function DetailDialog() {
         <p className="lab" id="szlab">Talla <span className={s.szmsg} aria-live="polite">{szmsg}</span></p>
         <Sizes ref={refs.sizes} sizes={p?.sizes ?? []} value={size} labelledBy="szlab" onPick={z => { setSize(z); setSzmsg(''); }} />
         <div className={s.dbtns}>
-          <button className={btn.c} onClick={addToBag}>{btn.t}</button>
+          <button className={v?.soldOut ? 'btn o' : btn.c} onClick={addToBag} disabled={!!v?.soldOut}>{v?.soldOut ? 'Agotado' : btn.t}</button>
           <button className="btn o" hidden={!v || (!v.video && n < 2)}
             onClick={() => { if (busy() || !v) return; if (v.video) setVideo(x => !x); else nextPhoto(); }}>
             {v?.video ? (video ? 'Ver fotos' : 'Ver en movimiento') : 'Otra foto'}

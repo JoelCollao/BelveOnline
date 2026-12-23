@@ -16,5 +16,6 @@
     "Característica 1",
     "Característica 2"
   ],
+  "soldOut": false,
   "published": true
 }

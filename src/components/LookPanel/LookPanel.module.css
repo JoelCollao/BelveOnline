@@ -15,7 +15,8 @@
 .enter .pc:global{animation:hangIn .8s var(--ease-spring) both;animation-delay:calc(var(--i)*90ms)}
 .pmeta{margin-top:16px;display:grid;gap:10px}
 .prow2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-.pprice{font-size:18px;font-variant-numeric:tabular-nums}
+.pprice{font-size:18px;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.soldout{cursor:not-allowed;opacity:.6}
 .dlink{text-decoration:underline;text-underline-offset:3px;min-height:32px}
 .inbag{color:var(--red);min-height:1.8em}
 .complete{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:0 18px;background:var(--ink);color:var(--on-ink);transition:background .3s}

@@ -1,7 +1,9 @@
 import { BRAND } from '../../app/brand';
 import { forwardRef, type CSSProperties, type ReactNode } from 'react';
 import s from './Options.module.css';
-import type { Variant } from '../../core/domain/types';
+import type { Product, Variant } from '../../core/domain/types';
+import { formatMoney } from '../../core/domain/money';
+import { discountPct, previousPrice } from '../../core/domain/pricing';
 export { s as optionStyles };
 
 export const DemoTag = () => !BRAND.demo ? null : <span className={`lab mute ${s.demo}`}>precio de ejemplo</span>;
@@ -25,3 +27,17 @@ export const Sizes = forwardRef<HTMLDivElement, { sizes: string[]; value: string
       </div>
     );
   });
+
+/** Precio anterior tachado + precio actual destacado (+ % de descuento) */
+export function PriceTag({ p, className }: { p: Product; className?: string }) {
+  const prev = previousPrice(p), pct = discountPct(p);
+  return (
+    <span className={s.price + (className ? ' ' + className : '')}>
+      {prev && <s className={s.was}><span className="vh">Antes </span>{formatMoney(prev)}</s>}
+      <span className={s.now}>{prev && <span className="vh">Ahora </span>}{formatMoney(p.price)}</span>
+      {pct > 0 && <span className={s.off}>-{pct}%</span>}
+    </span>
+  );
+}
+/** Etiqueta roja AGOTADO (sobre la foto o junto al precio) */
+export const SoldOutTag = ({ className }: { className?: string }) => <span className={s.soldout + (className ? ' ' + className : '')}>Agotado</span>;

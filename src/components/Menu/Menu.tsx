@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import s from './Menu.module.css';
+import { CATEGORIES } from '../../core/domain/categories';
 import { BRAND } from '../../app/brand';
 import { useAppState } from '../../adapters/react/useAppState';
 import { useDispatch } from '../../adapters/react/useDispatch';
@@ -25,9 +26,11 @@ export function Menu() {
       <nav className={s.nav} aria-label="Secciones">
         <div className={s.mlinks}>
           <a href="#desfile" onClick={close}>Desfile</a>
+          <a href="#catalogo" onClick={close}>Catálogo</a>
           <a href="#perchero" onClick={close}>Reel Closet</a>
           <button onClick={() => { close(); dispatch({ type: 'ui/openDrawer' }); }}>Bolsa</button>
         </div>
+        <div className={s.mcats}>{CATEGORIES.map(c => <a key={c.id} href={'#' + c.id} onClick={close}>{c.name}</a>)}</div>
       </nav>
       <div className={`${s.minfo} lab`}><span>{BRAND.season}</span><span>{BRAND.place}</span><span>{BRAND.email}</span></div>
     </div>

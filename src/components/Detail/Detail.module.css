@@ -17,7 +17,7 @@
 .hangback{justify-self:end;display:flex;gap:8px;align-items:center;min-height:40px}
 .hangback i{width:6px;height:6px;border-radius:50%;background:var(--red)}
 .dname{margin:0;font-size:clamp(38px,4.4vw,58px);line-height:1;text-wrap:balance}
-.dprice{font-size:18px;margin-top:6px;font-variant-numeric:tabular-nums;display:flex;gap:10px;align-items:baseline}
+.dprice{font-size:18px;margin-top:6px;font-variant-numeric:tabular-nums;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .ddesc{font-size:15.5px;max-width:38ch}
 .dpanel hr{border:0;border-top:1px solid var(--line);width:100%;margin:8px 0 4px}
 .szmsg{color:var(--red)}
