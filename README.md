@@ -33,7 +33,7 @@ content/products/<producto>/            p. ej. halter
 | `npm run admin` | Crea la cuenta del panel `/admin` en D1 o le cambia la contraseña (`-- --local` para la base local) |
 | `npm run lint` | ESLint, incluidas las reglas de límites entre capas (SDD §2.4) |
 | `npm run e2e:baseline` | Captura la línea base visual desde `reference/opcionB/index.baseline.html` |
-| `npm run e2e` | Regresión visual contra esa línea base + flujos E2E 1–13 (requiere `npm run build`) |
+| `npm run e2e` | Regresión visual contra esa línea base + flujos E2E 1–15 (requiere `npm run build`) |
 
 ## Dónde tocar cada cosa
 | Quiero… | Archivo |
@@ -56,8 +56,9 @@ Build `npm run build`, carpeta `dist`. Define `SITE_URL` (p. ej. `https://belve.
 `public/_headers` (CSP y caché) y `public/_redirects` (fallback SPA) funcionan en ambos.
 
 ## Panel de administración
-`/admin` pide usuario y contraseña y muestra los pedidos de la base D1 `belve-pedidos`. No hay registro público: las cuentas se crean con `npm run admin`.
-La sesión dura 12 horas. Para probarlo en local: `npx wrangler d1 migrations apply belve-pedidos --local`, `npm run admin -- --local`, `npm run build` y `npx wrangler dev`.
+`/admin` pide usuario y contraseña y muestra los pedidos de la base D1 `belve-pedidos`. La primera cuenta se crea con `npm run admin`; quien se registra en `/admin` no entra hasta que un administrador lo aprueba en «Usuarios».
+Desde el panel se registran pagos, se actualiza el seguimiento, se ve el resumen de ventas y se exporta a Excel. La sesión dura 12 horas.
+Para probarlo en local: `npm run admin -- --local` (una vez) y `npm run local`, que abre la tienda con su API en http://localhost:8787. `npm run dev` no tiene API.
 Para publicar: `npx wrangler d1 migrations apply belve-pedidos --remote`, `npm run build` y `npx wrangler deploy`.
 
 ## Pendiente

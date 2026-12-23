@@ -8,6 +8,7 @@
     "content:seed": "tsx scripts/content/seed.ts",
     "verificar": "tsx scripts/verificarPedido.ts",
     "admin": "tsx scripts/crearAdmin.ts",
+    "local": "npm run build && wrangler d1 migrations apply belve-pedidos --local && wrangler dev",
     "predev": "npm run content",
     "dev": "vite",
     "prebuild": "npm run content",
@@ -22,6 +23,7 @@
     "build:e2e": "node -e \"process.env.CONTENT_DIR='e2e/fixture-content';require('child_process').execSync('npm run build',{stdio:'inherit'})\""
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "jspdf": "^4.1.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",

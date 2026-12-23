@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { adminApi } from '../../worker/admin';
+import { parseSoles, todayLima, validDay } from '../core/admin/pedidos';
 import { hashPassword } from '../../worker/clave';
 import type { Env } from '../../worker/pedidos';
 
@@ -67,7 +68,7 @@ describe('/api/admin', () => {
     const cookie = await session(), a = await orders(cookie);
     expect([a.usuario, a.pedidos.length, a.hayMas, a.resumen.pedidos_registrados]).toEqual(['belve', 50, true, 60]);
     expect(a.pedidos[0]).toMatchObject({ numero: 'BLV-60', dni: '01234567', items: [{ prenda: 'Halter' }] });
-    const b = await orders(cookie, '?antes=' + a.pedidos[49].id);
+    const b = await orders(cookie, '?desde=' + a.pedidos[49].id);
     expect([b.pedidos.length, b.hayMas]).toEqual([10, false]);
     expect((await orders(cookie, '?estado=enviado')).pedidos.map((p: any) => p.id)).toEqual([7]);
     expect((await orders(cookie, '?q=blv-33')).pedidos.map((p: any) => p.id)).toEqual([33]);
@@ -77,11 +78,87 @@ describe('/api/admin', () => {
   it('rechaza otro origen, exceso de intentos, datos y filtros no válidos', async () => {
     expect((await call('POST', 'entrar', { body: {}, origin: 'https://otro.com' })).status).toBe(403);
     expect((await call('POST', 'entrar', { body: { usuario: 1 } })).status).toBe(400);
-    expect((await call('POST', 'entrar', { body: 'x'.repeat(3000) })).status).toBe(413);
+    expect((await call('POST', 'entrar', { body: 'x'.repeat(3000) })).status).toBe(400);
     const cookie = await session();
     expect((await call('GET', 'pedidos?estado=constructor', { cookie })).status).toBe(400);
-    expect((await call('GET', 'pedidos?antes=x', { cookie })).status).toBe(400);
+    expect((await call('GET', 'pedidos?desde=x', { cookie })).status).toBe(400);
+    for (const q of ['pago=constructor', 'orden=x', 'tam=0', 'tam=201']) expect((await call('GET', 'pedidos?' + q, { cookie })).status, q).toBe(400);
     allowed = false;
     expect((await login()).status).toBe(429);
+    expect((await call('POST', 'registrar', { body: { usuario: 'nueva', clave: PASS } })).status).toBe(429);
+  });
+
+  const act = async (path: string, body: object, cookie: string) => { const r = await call('POST', path, { body, cookie }); return { status: r.status, ...await r.json() as any }; };
+  const cambios = { estado_pedido: 'por_preparar', categoria: '', fecha_preparacion: '', fecha_envio: '', fecha_entrega: '', empresa_transporte: '', numero_seguimiento: '', observaciones: '' };
+
+  it('pagos parciales: actualizan estado, saldo y resumen; nunca superan el saldo', async () => {
+    const cookie = await session(), pago = { pedido: 60, monto: 40, metodo: 'plin', dia: todayLima() };
+    const a = await act('pagos/agregar', pago, cookie);
+    expect(a.pedido).toMatchObject({ estado_pago: 'pago_parcial', monto_pagado: 40, saldo_pendiente: 70, items: [{ prenda: 'Halter' }], pagos: [{ monto: 40, metodo: 'plin' }] });
+    expect(a.resumen).toMatchObject({ pedidos_pago_parcial: 1, total_recibido: 40 });
+    expect((await act('pagos/agregar', { ...pago, monto: 71 }, cookie)).status).toBe(409);
+    expect((await act('pagos/agregar', { ...pago, monto: 70, dia: '2026-01-05' }, cookie)).pedido.estado_pago).toBe('pagado');
+    expect((await act('pagos/agregar', { ...pago, monto: 1 }, cookie)).status).toBe(409);
+    expect((await orders(cookie, '?pago=pagado')).pedidos.map((p: any) => p.id)).toEqual([60]);
+    expect((await act('pagos/quitar', { id: a.pedido.pagos[0].id }, cookie)).pedido).toMatchObject({ estado_pago: 'pago_parcial', monto_pagado: 70 });
+    expect((await act('pagos/quitar', { id: 999 }, cookie)).status).toBe(409);
+    for (const x of [{ monto: 1.5 }, { monto: -1 }, { metodo: 'constructor' }, { dia: '2026-02-30' }, { dia: '2999-01-01' }, { pedido: '60' }])
+      expect((await act('pagos/agregar', { ...pago, ...x }, cookie)).status, JSON.stringify(x)).toBe(400);
+  });
+  it('seguimiento: guarda, pone la fecha de hoy al cambiar de estado y detecta cambios cruzados', async () => {
+    const cookie = await session(), p = (await orders(cookie)).pedidos[0], base = { ...cambios, id: p.id, actualizado_en: p.actualizado_en };
+    const a = await act('pedidos/guardar', { ...base, estado_pedido: 'enviado', empresa_transporte: ' Shalom ', numero_seguimiento: 'S-1', observaciones: 'Frágil' }, cookie);
+    expect(a.pedido).toMatchObject({ estado_pedido: 'enviado', fecha_envio: todayLima(), fecha_preparacion: null, empresa_transporte: 'Shalom', numero_seguimiento: 'S-1', observaciones: 'Frágil', categoria: null });
+    expect(a.resumen.pedidos_enviados).toBe(2);
+    expect((await act('pedidos/guardar', base, cookie)).status).toBe(409);   // versión antigua
+    const b = await act('pedidos/guardar', { ...base, actualizado_en: a.pedido.actualizado_en, estado_pedido: 'entregado', fecha_entrega: '2026-12-01' }, cookie);
+    expect(b.pedido).toMatchObject({ estado_pedido: 'entregado', fecha_entrega: '2026-12-01', fecha_envio: null });
+    for (const x of [{ estado_pedido: 'x' }, { fecha_envio: 'ayer' }, { observaciones: 'x'.repeat(1001) }, { categoria: null }])
+      expect((await act('pedidos/guardar', { ...base, actualizado_en: b.pedido.actualizado_en, ...x }, cookie)).status, JSON.stringify(x).slice(0, 40)).toBe(400);
+  });
+  it('un pedido cancelado no admite pagos', async () => {
+    db.exec("UPDATE pedidos SET estado_pedido = 'cancelado' WHERE id = 5");
+    expect((await act('pagos/agregar', { pedido: 5, monto: 10, metodo: 'yape', dia: todayLima() }, await session())).status).toBe(409);
+  });
+  it('ordena por antigüedad y pagina en ese orden', async () => {
+    const cookie = await session(), a = await orders(cookie, '?orden=antiguos&tam=2');
+    expect(a.pedidos.map((p: any) => p.id)).toEqual([1, 2]);
+    expect((await orders(cookie, '?orden=antiguos&tam=2&desde=2')).pedidos.map((p: any) => p.id)).toEqual([3, 4]);
+  });
+
+  it('registro: guarda solo la huella y no entra hasta que la aprueban; eliminarla cierra su sesión', async () => {
+    const nueva = { usuario: ' Nueva ', clave: 'otra-clave-larga' };
+    expect((await call('POST', 'registrar', { body: nueva })).status).toBe(201);
+    const row = db.prepare("SELECT * FROM administradores WHERE usuario = 'nueva'").get() as any;
+    expect(row.estado).toBe('pendiente'); expect(row.clave).toMatch(/^pbkdf2\$100000\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
+    const blocked = await login('nueva', nueva.clave);
+    expect([blocked.status, blocked.headers.get('Set-Cookie')]).toEqual([403, null]);
+    expect((await login('nueva', 'mala')).status).toBe(401);
+    expect((await call('POST', 'registrar', { body: { ...nueva, clave: 'intento-de-robo' } })).status).toBe(409);
+    expect((db.prepare("SELECT clave FROM administradores WHERE usuario = 'nueva'").get() as any).clave).toBe(row.clave);
+
+    const cookie = await session();
+    expect(JSON.stringify(await (await call('GET', 'usuarios', { cookie })).json())).not.toContain('pbkdf2');
+    expect((await act('usuarios/aprobar', { id: row.id }, cookie)).status).toBe(200);
+    const ok = await login('nueva', nueva.clave), hers = ok.headers.get('Set-Cookie')!.split(';')[0];
+    expect((await call('GET', 'pedidos', { cookie: hers })).status).toBe(200);
+    expect((await act('usuarios/eliminar', { id: row.id }, cookie)).status).toBe(200);
+    expect((await call('GET', 'pedidos', { cookie: hers })).status).toBe(401);
+    expect((await act('usuarios/eliminar', { id: 1 }, cookie)).status).toBe(400);   // la propia
+  });
+  it('registro: rechaza usuario o contraseña no válidos y limita las cuentas por aprobar', async () => {
+    for (const body of [{ usuario: 'ab', clave: PASS }, { usuario: "x' OR 1", clave: PASS }, { usuario: 'corta', clave: 'admin123' }, { usuario: 'sinclave' }, []])
+      expect((await call('POST', 'registrar', { body })).status, JSON.stringify(body)).toBe(400);
+    for (let i = 0; i < 20; i++) db.exec(`INSERT INTO administradores (usuario, clave, estado) VALUES ('p${i}x', 'x', 'pendiente')`);
+    expect((await call('POST', 'registrar', { body: { usuario: 'otra', clave: PASS } })).status).toBe(429);
+  });
+  it('sin sesión no se puede leer ni cambiar nada', async () => {
+    for (const path of ['pedidos/guardar', 'pagos/agregar', 'pagos/quitar', 'usuarios/aprobar', 'usuarios/eliminar']) expect((await call('POST', path, { body: { id: 1 } })).status, path).toBe(401);
+    expect((await call('GET', 'usuarios')).status).toBe(401);
+  });
+  it('importes y fechas', () => {
+    expect(['49.90', '49,9', 'S/ 1,250.00', '1,250', '0', 'abc', '1.234', '-5', ''].map(parseSoles)).toEqual([4990, 4990, 125000, 125000, null, null, null, null, null]);
+    expect([validDay('2028-02-29'), validDay('2026-02-29'), validDay('2026-13-01')]).toEqual([true, false, false]);
+    expect(todayLima(Date.parse('2026-12-24T04:59:00Z'))).toBe('2026-12-23');
   });
 });
