@@ -129,7 +129,10 @@ test('10 · Reel Closet: una prenda por producto con video; al abrir, foto y lue
 
 test('11 · formulario del pedido: valida, permite revisar y editar, confirma y genera el PDF', async ({ page }, info) => {
   const sent: any[] = [];
-  await page.route('**/api/pedidos', r => { sent.push(r.request().postDataJSON()); return r.fulfill({ status: 201, json: { ok: true } }); });
+  await page.route('**/api/pedidos', r => {
+    sent.push(r.request().postDataJSON());
+    return sent.length === 1 ? r.fulfill({ status: 409, json: { ok: false, error: 'numero' } }) : r.fulfill({ status: 201, json: { ok: true } });   // el primer código ya existía
+  });
   await page.goto('/');
   await addPanel(page).click();
   await expect(page.locator('#bagbtn')).toHaveAccessibleName('Abrir bolsa, 1 prenda', { timeout: 4000 });
@@ -185,7 +188,9 @@ test('11 · formulario del pedido: valida, permite revisar y editar, confirma y 
   await d.getByRole('button', { name: 'CONFIRMAR DATOS DE MI PEDIDO' }).click();
   const r = page.getByRole('dialog', { name: '¡Gracias por comprar en BELVE! ♡' });
   await expect(r).toContainText('Hemos recibido tus datos correctamente.');
-  expect(sent).toHaveLength(1);
+  expect(sent).toHaveLength(2);
+  expect(sent[1].no).not.toBe(sent[0].no);                                   // se generó otro, y es el de la nota
+  sent.shift();
   expect(sent[0]).toMatchObject({ total: 167, form: { dni: '01234567', dist: 'Wanchaq', agency: 'Shalom Wanchaq' }, lines: [{ q: 1 }] });
   await expect(r.getByRole('article')).toContainText(sent[0].no);
   await expect(r.getByRole('article')).toContainText('01234567');

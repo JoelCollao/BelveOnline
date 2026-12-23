@@ -34,7 +34,7 @@ export function BagDrawer() {
   /* al enviar por WhatsApp se registra a la vez lo que no se hubiera podido registrar al confirmar */
   const sending = async () => {
     const r = pending.current; if (!r) return;
-    if (await registerOrder(r) && pending.current === r) { pending.current = null; setSaved(true); }
+    if (await registerOrder(r) === 'ok' && pending.current === r) { pending.current = null; setSaved(true); }
   };
   /* enviado: se cierra la nota y se vuelve al inicio */
   const sent = () => { setOrder(null); dispatch({ type: 'ui/requestCloseDetail' }); window.scrollTo({ top: 0, behavior: 'instant' }); };
@@ -91,11 +91,16 @@ export function BagDrawer() {
   async function confirm() {
     if (busy) return;
     setBusy(true);
-    const o = makeOrder(lines, catalog, { ...ck, code: newCode(), date: new Date() });
-    const req = orderRequest(o, ck, lines);
+    const pause = wait(reducedMotion() ? 0 : 400);
+    /* la base no admite dos compras con el mismo número: si ya existe, se genera otro antes de mostrar la nota */
+    let o: Order, req: OrderRequest, result: Awaited<ReturnType<typeof registerOrder>>, tries = 0;
+    do {
+      o = makeOrder(lines, catalog, { ...ck, code: newCode(), date: new Date() });
+      req = orderRequest(o, ck, lines); result = await registerOrder(req);
+    } while (result === 'repetido' && ++tries < 5);
+    await pause;
     /* si no se pudo registrar, el pedido sigue por WhatsApp y la nota lo avisa */
-    const [ok] = await Promise.all([registerOrder(req), wait(reducedMotion() ? 0 : 400)]);
-    pending.current = ok ? null : req; setSaved(ok);
+    pending.current = result === 'ok' ? null : req; setSaved(result === 'ok');
     dispatch({ type: 'bag/clear' }); setCk(EMPTY_FORM); setBusy(false); setStep('bag');
     close(); setOrder(o);
   }

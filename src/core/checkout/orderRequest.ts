@@ -5,8 +5,8 @@ import { DEPARTMENTS } from '../domain/ubigeo';
 import { DELIVERY, EMPTY_FORM, PAY, makeOrder, validateForm, type CheckoutForm, type Order } from './order';
 
 export interface OrderRequest { no: string; form: CheckoutForm; lines: StoredLine[]; total: number }
-/** Puerto: registra el pedido y dice si quedó guardado. Nunca lanza. */
-export type RegisterOrder = (r: OrderRequest) => Promise<boolean>;
+/** Puerto: registra el pedido. 'repetido' = otra compra ya tiene ese número y hay que generar uno nuevo. Nunca lanza. */
+export type RegisterOrder = (r: OrderRequest) => Promise<'ok' | 'repetido' | 'error'>;
 
 export const orderRequest = (o: Order, form: CheckoutForm, lines: BagLine[]): OrderRequest => ({ no: o.no, form, lines: toStored(lines), total: o.total });
 

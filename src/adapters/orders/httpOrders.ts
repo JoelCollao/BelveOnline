@@ -7,9 +7,9 @@ export const httpOrders: RegisterOrder = async r => {
   for (let i = 0; i < 2; i++) {
     try {
       const res = await fetch('/api/pedidos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true, signal: AbortSignal.timeout(TIMEOUT) });
-      if (res.ok) return (await res.json()).ok === true;
-      if (res.status < 500) return false;
+      if (res.ok) return (await res.json()).ok === true ? 'ok' : 'error';
+      if (res.status < 500) return res.status === 409 ? 'repetido' : 'error';
     } catch { /* sin red, tiempo agotado o respuesta ajena a la API */ }
   }
-  return false;
+  return 'error';
 };
