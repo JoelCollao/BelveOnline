@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-e2e
 old
 src/generated/
 public/media/
@@ -7,3 +8,5 @@ public/media/
 test-results/
 playwright-report/
 *.tsbuildinfo
+.wrangler/
+.dev.vars

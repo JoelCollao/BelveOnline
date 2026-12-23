@@ -30,9 +30,10 @@ content/products/<producto>/            p. ej. halter
 | `npm run build` | Contenido → tipos → build → chequeo de keyframes → prerender de `/prenda/:color` + `sitemap.xml` |
 | `npm run preview` | Sirve `dist/` en http://localhost:4173 |
 | `npm test` | Vitest: dominio, reducers, pipeline de contenido, behaviors |
+| `npm run admin` | Crea la cuenta del panel `/admin` en D1 o le cambia la contraseña (`-- --local` para la base local) |
 | `npm run lint` | ESLint, incluidas las reglas de límites entre capas (SDD §2.4) |
 | `npm run e2e:baseline` | Captura la línea base visual desde `reference/opcionB/index.baseline.html` |
-| `npm run e2e` | Regresión visual contra esa línea base + flujos E2E 1–11 (requiere `npm run build`) |
+| `npm run e2e` | Regresión visual contra esa línea base + flujos E2E 1–16 (requiere `npm run build`) |
 
 ## Dónde tocar cada cosa
 | Quiero… | Archivo |
@@ -53,6 +54,12 @@ Si cambias el aspecto a propósito, vuelve a capturar la línea base y apruébal
 ## Despliegue (D-3: Netlify o Cloudflare Pages)
 Build `npm run build`, carpeta `dist`. Define `SITE_URL` (p. ej. `https://belve.pe`) para URLs absolutas en canonical, OG y sitemap.
 `public/_headers` (CSP y caché) y `public/_redirects` (fallback SPA) funcionan en ambos.
+
+## Panel de administración
+`/admin` pide usuario y contraseña y muestra los pedidos de la base D1 `belve-pedidos`. La primera cuenta se crea con `npm run admin`; quien se registra en `/admin` no entra hasta que un administrador lo aprueba en «Usuarios».
+Desde el panel se registran pagos, se actualiza el seguimiento, se ve el resumen de ventas y se exporta a Excel. La sesión dura 12 horas.
+Para probarlo en local: `npm run admin -- --local` (una vez) y `npm run local`, que abre la tienda con su API en http://localhost:8787. `npm run dev` (puerto 5173) usa esa misma API si `npm run local` está abierto en otra terminal.
+Para publicar: `npx wrangler d1 migrations apply belve-pedidos --remote`, `npm run build` y `npx wrangler deploy`.
 
 ## Pendiente
 - Auditoría con axe y Lighthouse; observabilidad (ErrorBoundary + Sentry/App Insights).

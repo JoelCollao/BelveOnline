@@ -1,0 +1,16 @@
+.page{max-width:680px;margin:0 auto;padding:32px var(--gutter) 72px}
+.page h1{font-size:40px;line-height:1.05;margin:28px 0 8px}
+.text{font-size:16px;line-height:1.6;overflow-wrap:anywhere}
+.text h2{font-size:18px;font-weight:600;margin:32px 0 8px}
+.text p,.text ul{margin:0 0 12px}
+.text ul{padding-left:20px;list-style:disc}
+.text p a{text-decoration:underline}
+.dialog{width:min(640px,calc(100% - 24px));max-width:none;max-height:min(760px,calc(100dvh - 24px));margin:auto;padding:0;border:0;background:var(--bg2);color:var(--ink)}
+.dialog[open]{display:flex}
+.dialog::backdrop{background:var(--scrim)}
+.box{flex:1;min-width:0;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 12px 24px;border-bottom:1px solid var(--line)}
+.bar h2{font-size:28px;line-height:1;margin:0}
+.scroll{overflow-y:auto;overscroll-behavior:contain;padding:0 24px 12px;font-size:15px}
+.scroll>h2:first-child{margin-top:20px}
+.foot{padding:14px 24px;border-top:1px solid var(--line)}

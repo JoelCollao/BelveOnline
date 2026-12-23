@@ -128,6 +128,11 @@ test('10 · Reel Closet: una prenda por producto con video; al abrir, foto y lue
 });
 
 test('11 · formulario del pedido: valida, permite revisar y editar, confirma y genera el PDF', async ({ page }, info) => {
+  const sent: any[] = [];
+  await page.route('**/api/pedidos', r => {
+    sent.push(r.request().postDataJSON());
+    return sent.length === 1 ? r.fulfill({ status: 409, json: { ok: false, error: 'numero' } }) : r.fulfill({ status: 201, json: { ok: true } });   // el primer código ya existía
+  });
   await page.goto('/');
   await addPanel(page).click();
   await expect(page.locator('#bagbtn')).toHaveAccessibleName('Abrir bolsa, 1 prenda', { timeout: 4000 });
@@ -157,6 +162,20 @@ test('11 · formulario del pedido: valida, permite revisar y editar, confirma y 
   await d.getByRole('button', { name: 'Revisar mis datos' }).click();
   await expect(d.getByLabel('Agencia Shalom más cercana')).toBeFocused();   // falta la agencia
   await d.getByLabel('Agencia Shalom más cercana').fill('Shalom Wanchaq');
+  await d.getByRole('button', { name: 'Revisar mis datos' }).click();
+  await expect(d.getByRole('checkbox', { name: /aviso de privacidad/ })).toBeFocused();   // falta aceptar
+  await expect(d).toContainText('debes aceptar el aviso de privacidad');
+  await d.getByRole('button', { name: 'Leer el aviso de privacidad' }).click();
+  const aviso = page.getByRole('dialog', { name: 'Aviso de privacidad' });
+  await expect(aviso).toContainText('Belén Santos, RUC 10708659067');
+  await page.screenshot({ path: info.outputPath('aviso.png') });
+  await page.keyboard.press('Escape');                                      // cierra el aviso, no la bolsa
+  await expect(aviso).toBeHidden();
+  await expect(d.getByLabel('DNI')).toHaveValue('01234567');
+  await d.getByRole('button', { name: 'Leer el aviso de privacidad' }).click();
+  await aviso.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await expect(aviso).toBeHidden();
+  await d.getByRole('checkbox', { name: /aviso de privacidad/ }).check();
   await d.getByLabel('Indicaciones u observaciones adicionales').fill('Llamar antes de la entrega 💕\nLo recoge mi hermana');
   await page.screenshot({ path: info.outputPath('formulario.png') });
   await d.getByRole('button', { name: 'Revisar mis datos' }).click();
@@ -169,6 +188,11 @@ test('11 · formulario del pedido: valida, permite revisar y editar, confirma y 
   await d.getByRole('button', { name: 'CONFIRMAR DATOS DE MI PEDIDO' }).click();
   const r = page.getByRole('dialog', { name: '¡Gracias por comprar en BELVE! ♡' });
   await expect(r).toContainText('Hemos recibido tus datos correctamente.');
+  expect(sent).toHaveLength(2);
+  expect(sent[1].no).not.toBe(sent[0].no);                                   // se generó otro, y es el de la nota
+  sent.shift();
+  expect(sent[0]).toMatchObject({ total: 167, form: { dni: '01234567', dist: 'Wanchaq', agency: 'Shalom Wanchaq' }, lines: [{ q: 1 }] });
+  await expect(r.getByRole('article')).toContainText(sent[0].no);
   await expect(r.getByRole('article')).toContainText('01234567');
   await expect(r.getByRole('article')).toContainText('Shalom Wanchaq');
   await expect(r.getByRole('article')).toContainText('Lo recoge mi hermana');
@@ -178,4 +202,59 @@ test('11 · formulario del pedido: valida, permite revisar y editar, confirma y 
   expect(dl.suggestedFilename()).toMatch(/^Pedido-BLV-.*\.pdf$/);
   await dl.saveAs(info.outputPath('nota.pdf'));
   await page.screenshot({ path: info.outputPath('gracias.png') });
+  await page.context().route('**/wa.me/**', w => w.fulfill({ body: 'chat' }));
+  const [chat] = await Promise.all([page.waitForEvent('popup'), r.getByRole('link', { name: /Abrir el chat/ }).click()]);
+  await chat.waitForURL(/wa\.me/);
+  expect(decodeURIComponent(chat.url())).toContain(sent[0].no);
+  await expect(r).toBeHidden();                                              // la nota se cierra y se vuelve al inicio
+  await expect(page).toHaveURL(/\/$/);
+  expect(await page.evaluate(() => [scrollY, document.body.classList.contains('lock')])).toEqual([0, false]);
+  expect(sent).toHaveLength(1);                                              // ya estaba registrado: no se repite
+});
+
+test('12 · si el pedido no se puede registrar, la nota lo avisa y WhatsApp sigue disponible', async ({ page }) => {
+  const tries: string[] = [];
+  let online = false;
+  await page.route('**/api/pedidos', r => { tries.push(r.request().postDataJSON().no); return online ? r.fulfill({ status: 201, json: { ok: true } }) : r.abort(); });
+  await page.goto('/');
+  await addPanel(page).click();
+  await expect(page.locator('#bagbtn')).toHaveAccessibleName('Abrir bolsa, 1 prenda', { timeout: 4000 });
+  await page.locator('#bagbtn').click();
+  const d = page.locator('#drawer');
+  await d.getByRole('button', { name: 'Ir a pagar' }).click();
+  await d.getByLabel('Nombre y apellidos').fill('Ana Paz');
+  await d.getByLabel('DNI').fill('01234567');
+  await d.getByLabel('Número de celular').fill('987654321');
+  await d.getByLabel('Departamento').selectOption('Lima');
+  await d.getByLabel('Provincia').selectOption('Lima');
+  await d.getByLabel('Distrito').selectOption('Miraflores');
+  await d.getByLabel('Dirección de envío').fill('Av. Larco 100');
+  await d.getByRole('checkbox', { name: /aviso de privacidad/ }).check();
+  await d.getByRole('button', { name: 'Revisar mis datos' }).click();
+  await d.getByRole('button', { name: 'CONFIRMAR DATOS DE MI PEDIDO' }).click();
+  const r = page.getByRole('dialog', { name: '¡Gracias por comprar en BELVE! ♡' });
+  await expect(r.getByRole('alert')).toContainText('Tu pedido aún no nos ha llegado');
+  await expect(r).not.toContainText('Hemos recibido tus datos correctamente.');
+  expect(tries).toHaveLength(2);
+  online = true;
+  await page.evaluate(() => { Object.assign(navigator, { canShare: () => true, share: async () => {} }); });   // celular: menú de compartir
+  await r.getByRole('button', { name: 'Enviar por WhatsApp' }).click({ timeout: 15000 });
+  await expect(r).toBeHidden();
+  await expect.poll(() => tries.length).toBe(3);                             // al enviar se registra el mismo pedido
+  expect(new Set(tries).size).toBe(1);
+});
+
+test('16 · el aviso de privacidad se abre en una ventana desde el pie y tiene su propia página', async ({ page }, info) => {
+  await page.goto('/');
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Aviso de privacidad' }).click();
+  const aviso = page.getByRole('dialog', { name: 'Aviso de privacidad' });
+  await expect(aviso).toContainText('Tus derechos');
+  await aviso.getByRole('button', { name: 'Cerrar aviso' }).click();
+  await expect(aviso).toBeHidden();
+  await page.goto('/privacidad');
+  await expect(page.getByRole('heading', { name: 'Aviso de privacidad' })).toBeVisible();
+  await expect(page.getByText('Belén Santos, RUC 10708659067')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'santosanccobelen@gmail.com' }).first()).toHaveAttribute('href', 'mailto:santosanccobelen@gmail.com');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('privacidad.png'), fullPage: true });
 });

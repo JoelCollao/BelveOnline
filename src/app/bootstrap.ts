@@ -6,6 +6,7 @@ import { sanitizeBag } from '../core/bag/sanitize';
 import type { BagStorage } from '../core/bag/BagStorage';
 import { fileCatalog } from '../adapters/catalog/fileCatalog';
 import { createLocalStorageBag } from '../adapters/storage/localStorageBag';
+import { httpOrders } from '../adapters/orders/httpOrders';
 import { BRAND } from './brand';
 
 export async function bootstrap(repo: CatalogRepository = fileCatalog, storage: BagStorage = createLocalStorageBag(BRAND.bagKey)) {
@@ -16,5 +17,5 @@ export async function bootstrap(repo: CatalogRepository = fileCatalog, storage: 
   store.dispatch({ type: 'bag/hydrate', lines: sanitizeBag(storage.load(), catalog) });
   let last = store.getState().bag.lines;
   store.subscribe(() => { const l = store.getState().bag.lines; if (l !== last) { last = l; storage.save(l); } });
-  return { store, catalog };
+  return { store, catalog, registerOrder: httpOrders };
 }

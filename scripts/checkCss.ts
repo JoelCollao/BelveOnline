@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './content/lib';
-const dir = path.join(ROOT, 'dist/assets');
+const dir = path.join(ROOT, process.env.OUT_DIR || 'dist', 'assets');
 const css = fs.readdirSync(dir).filter(f => f.endsWith('.css')).map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 const kf = new Set([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]));
 const bad: string[] = [];

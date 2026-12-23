@@ -5,7 +5,11 @@ import { createFocusTrap } from '../../behaviors/focusTrap';
 import { buildPdf } from './receiptPdf';
 
 /** Nota de pedido + envío del PDF por WhatsApp (compartir nativo o, si no se puede, 2 pasos). */
-export function Receipt({ order: o, onClose }: { order: Order | null; onClose(): void }) {
+export function Receipt({ order: o, saved, onClose, onSending, onSent }: {
+  order: Order | null; saved: boolean; onClose(): void;
+  /** Se pulsó enviar / se abrió WhatsApp (la web no puede saber si el mensaje llegó a enviarse). */
+  onSending(): void; onSent(): void;
+}) {
   const ref = useRef<HTMLDivElement>(null), titleRef = useRef<HTMLParagraphElement>(null), pdfBtn = useRef<HTMLButtonElement>(null);
   const [pdf, setPdf] = useState<Blob | null>(null), [pdfFail, setPdfFail] = useState(false);
   const [fallback, setFallback] = useState(false), [msg, setMsg] = useState('');
@@ -33,10 +37,11 @@ export function Receipt({ order: o, onClose }: { order: Order | null; onClose():
 
   const send = async () => {
     if (!o) return;
-    if (!pdf) { window.open(waLink(o), '_blank', 'noopener'); return; }
+    onSending();
+    if (!pdf) { window.open(waLink(o), '_blank', 'noopener'); onSent(); return; }
     const f = new File([pdf], pdfName(o), { type: 'application/pdf' });
     try {
-      if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], text: waText(o) }); setMsg('Elige WhatsApp y el chat: el PDF va adjunto con el mensaje.'); return; }
+      if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], text: waText(o) }); onSent(); return; }
     } catch (e) { if ((e as Error)?.name === 'AbortError') return; }
     setFallback(true); setMsg('');
   };
@@ -86,14 +91,16 @@ export function Receipt({ order: o, onClose }: { order: Order | null; onClose():
           </article>
           <div className={s.ract}>
             <p className={`cond ${s.rt}`} id="rtitle" tabIndex={-1} ref={titleRef}>¡Gracias por comprar en BELVE! ♡</p>
-            <p className="sm">Hemos recibido tus datos correctamente. Estamos preparando tu pedido con mucho cariño. ¡Gracias por confiar en nosotros!</p>
+            {saved
+              ? <p className="sm">Hemos recibido tus datos correctamente. Estamos preparando tu pedido con mucho cariño. ¡Gracias por confiar en nosotros!</p>
+              : <p className="sm" role="alert"><b>Tu pedido aún no nos ha llegado:</b> hubo un problema de conexión. Envíanos la nota por WhatsApp y lo registraremos nosotros.</p>}
             <p className="sm"><b>Último paso:</b> envía la nota del pedido {o.no} a BELVÉ por WhatsApp ({fmtWA(o.wa)}) para coordinar el pago y la entrega.</p>
             <button className="btn red wide" disabled={!pdf && !pdfFail} onClick={send}>{pdf ? 'Enviar por WhatsApp' : pdfFail ? 'Abrir WhatsApp sin PDF' : 'Preparando PDF…'}</button>
             {fallback && (
               <div className={s.rfb}>
                 <p className="xs">Este navegador no deja adjuntar archivos a WhatsApp. Hazlo en dos pasos:</p>
                 <button className="btn o wide" ref={pdfBtn} onClick={save}>1 · Guardar la nota en PDF</button>
-                <a className="btn o wide" href={waLink(o)} target="_blank" rel="noopener noreferrer">2 · Abrir el chat con el mensaje</a>
+                <a className="btn o wide" href={waLink(o)} target="_blank" rel="noopener noreferrer" onClick={() => { onSending(); setTimeout(onSent); }}>2 · Abrir el chat con el mensaje</a>
                 <p className="xs">En el chat, toca el clip y adjunta el PDF que guardaste.</p>
               </div>
             )}

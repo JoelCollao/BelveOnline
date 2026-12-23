@@ -2,18 +2,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import s from './BagDrawer.module.css';
 import { formatMoney, times } from '../../core/domain/money';
 import { bagCount, bagSubtotal } from '../../core/bag/selectors';
-import { useCatalog } from '../../adapters/react/StoreProvider';
+import { useStoreCtx } from '../../adapters/react/StoreProvider';
 import { useAppState } from '../../adapters/react/useAppState';
 import { useDispatch } from '../../adapters/react/useDispatch';
 import { createFocusTrap } from '../../behaviors/focusTrap';
 import { reducedMotion } from '../../behaviors/media';
 import {
-  DELIVERY, EMPTY_FORM, FORM_FIELDS, LINE_MAX, NOTES_MAX, PAY, SHIP, STORE_WA, deliveryRows, fmtPhone, fmtWA, makeOrder, orderDetails, randomCode, shipOf, typeDni, typePhone, validateForm,
+  DELIVERY, EMPTY_FORM, FORM_FIELDS, LINE_MAX, NOTES_MAX, PAY, PRIVACY_VERSION, SHIP, STORE_WA, deliveryRows, fmtPhone, fmtWA, makeOrder, orderDetails, randomCode, shipOf, typeDni, typePhone, validateForm,
   type CheckoutForm, type DeliveryKey, type FormField, type Order, type PayKey,
 } from '../../core/checkout/order';
+import { orderRequest, type OrderRequest } from '../../core/checkout/orderRequest';
 import { soles } from '../../core/domain/money';
 import { DEPARTMENTS, districtsOf, provincesOf } from '../../core/domain/ubigeo';
 import { Receipt } from '../Checkout/Receipt';
+import { PrivacyDialog } from '../Privacy/PrivacyDialog';
 
 const newCode = () => randomCode(crypto.getRandomValues(new Uint8Array(6)));
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -21,13 +23,21 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const lineKey = (id: string, size: string) => `${id}|${size}`;
 
 export function BagDrawer() {
-  const catalog = useCatalog(), dispatch = useDispatch();
+  const { catalog, registerOrder } = useStoreCtx(), dispatch = useDispatch();
   const open = useAppState(st => st.ui.drawerOpen), lines = useAppState(st => st.bag.lines);
   const [step, setStep] = useState<'bag' | 'checkout' | 'review'>('bag');
   const [ck, setCk] = useState<CheckoutForm>(EMPTY_FORM);
-  const [errs, setErrs] = useState<Partial<Record<FormField, string>>>({}), [busy, setBusy] = useState(false), [order, setOrder] = useState<Order | null>(null);
+  const [errs, setErrs] = useState<Partial<Record<FormField, string>>>({}), [busy, setBusy] = useState(false), [order, setOrder] = useState<Order | null>(null), [saved, setSaved] = useState(true);
   const stepRef = useRef<HTMLParagraphElement>(null), listRef = useRef<HTMLDivElement>(null), payRef = useRef<HTMLButtonElement>(null);
+  const [privacy, setPrivacy] = useState(false), pending = useRef<OrderRequest | null>(null);   // pending: pedido confirmado que aún no está en la base
   const closeReceipt = useCallback(() => setOrder(null), []);
+  /* al enviar por WhatsApp se registra a la vez lo que no se hubiera podido registrar al confirmar */
+  const sending = async () => {
+    const r = pending.current; if (!r) return;
+    if (await registerOrder(r) === 'ok' && pending.current === r) { pending.current = null; setSaved(true); }
+  };
+  /* enviado: se cierra la nota y se vuelve al inicio */
+  const sent = () => { setOrder(null); dispatch({ type: 'ui/requestCloseDetail' }); window.scrollTo({ top: 0, behavior: 'instant' }); };
   const ref = useRef<HTMLElement>(null), xRef = useRef<HTMLButtonElement>(null), titleRef = useRef<HTMLHeadingElement>(null);
   const pendingFocus = useRef<{ key: string; sel: string } | null>(null);
   const close = () => dispatch({ type: 'ui/closeDrawer' });
@@ -80,8 +90,17 @@ export function BagDrawer() {
   }
   async function confirm() {
     if (busy) return;
-    setBusy(true); await wait(reducedMotion() ? 0 : 400);
-    const o = makeOrder(lines, catalog, { ...ck, code: newCode(), date: new Date() });
+    setBusy(true);
+    const pause = wait(reducedMotion() ? 0 : 400);
+    /* la base no admite dos compras con el mismo número: si ya existe, se genera otro antes de mostrar la nota */
+    let o: Order, req: OrderRequest, result: Awaited<ReturnType<typeof registerOrder>>, tries = 0;
+    do {
+      o = makeOrder(lines, catalog, { ...ck, code: newCode(), date: new Date() });
+      req = orderRequest(o, ck, lines); result = await registerOrder(req);
+    } while (result === 'repetido' && ++tries < 5);
+    await pause;
+    /* si no se pudo registrar, el pedido sigue por WhatsApp y la nota lo avisa */
+    pending.current = result === 'ok' ? null : req; setSaved(result === 'ok');
     dispatch({ type: 'bag/clear' }); setCk(EMPTY_FORM); setBusy(false); setStep('bag');
     close(); setOrder(o);
   }
@@ -149,6 +168,14 @@ export function BagDrawer() {
                 <div className={s.opts}>{(Object.keys(PAY) as PayKey[]).map(k => (
                   <label key={k}><input type="radio" name="pay" value={k} checked={ck.pay === k} onChange={() => set({ pay: k })} /><span>{PAY[k]}</span></label>))}</div>
               </fieldset>
+              <div className={s.fld}>
+                <label className={s.agree}>
+                  <input id="ckprivacy" type="checkbox" required checked={!!ck.privacy} aria-describedby="e-privacy" aria-invalid={!!errs.privacy} onChange={e => set({ privacy: e.target.checked ? PRIVACY_VERSION : '' })} />
+                  <span className="sm">Acepto que BELVÉ use mis datos para gestionar este pedido, según el aviso de privacidad.</span>
+                </label>
+                <button type="button" className={`sm ${s.read}`} onClick={() => setPrivacy(true)}>Leer el aviso de privacidad</button>
+                <span className={s.err} id="e-privacy" aria-live="polite">{errs.privacy}</span>
+              </div>
               <p className="xs mute">Tu pedido se envía por WhatsApp a BELVÉ ({fmtWA(STORE_WA)}) y allí coordinamos el pago.</p>
             </form>
           ) : step === 'review' && lines.length ? (
@@ -210,8 +237,9 @@ export function BagDrawer() {
             <p className="mute xs">Recibirás tu nota de pedido y la enviarás a BELVÉ por WhatsApp para pagar.</p>
           </div>
         )}
+        <PrivacyDialog open={privacy} onClose={() => setPrivacy(false)} />
       </aside>
-      <Receipt order={order} onClose={closeReceipt} />
+      <Receipt order={order} saved={saved} onClose={closeReceipt} onSending={sending} onSent={sent} />
     </>
   );
 }
