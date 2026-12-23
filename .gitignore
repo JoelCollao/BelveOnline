@@ -7,3 +7,5 @@ public/media/
 test-results/
 playwright-report/
 *.tsbuildinfo
+.wrangler/
+.dev.vars
